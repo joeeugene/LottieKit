@@ -1,0 +1,4017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LottieKit — PNG & Video to Lottie Converter</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+    <style>
+        /* Vercel-inspired Design System */
+        :root {
+            --geist-foreground: #fafafa;
+            --geist-background: #000;
+            --accents-1: #111;
+            --accents-2: #333;
+            --accents-3: #444;
+            --accents-4: #666;
+            --accents-5: #888;
+            --accents-6: #999;
+            --accents-7: #eaeaea;
+            --accents-8: #fafafa;
+            --geist-success: #0070f3;
+            --geist-error: #e00;
+            --geist-warning: #f5a623;
+            --geist-cyan: #79ffe1;
+            --geist-purple: #f81ce5;
+            --geist-violet: #7928ca;
+            --geist-alert: #ff0080;
+            --border-color: #333;
+            --hover-bg: #111;
+            --card-bg: #0a0a0a;
+            --radius: 8px;
+            --radius-lg: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--geist-background);
+            min-height: 100vh;
+            color: var(--geist-foreground);
+            padding: 24px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 48px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--geist-foreground);
+            clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--accents-5);
+            font-size: 0.875rem;
+        }
+
+        /* Layout */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 24px;
+        }
+
+        @media (max-width: 1000px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards/Panels */
+        .panel {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        .panel h2 {
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 20px;
+            color: var(--accents-7);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Drop Zone */
+        .drop-zone {
+            border: 1px dashed var(--accents-3);
+            border-radius: var(--radius-lg);
+            padding: 48px 32px;
+            text-align: center;
+            transition: all 0.15s ease;
+            cursor: pointer;
+            margin-bottom: 24px;
+            background: transparent;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--accents-5);
+            background: var(--accents-1);
+        }
+
+        .drop-zone-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 16px;
+            border: 2px solid var(--accents-3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .drop-zone p {
+            color: var(--accents-5);
+            margin-bottom: 8px;
+            font-size: 0.875rem;
+        }
+
+        .drop-zone .browse-btn {
+            color: var(--geist-foreground);
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: color 0.15s;
+        }
+
+        .drop-zone .browse-btn:hover {
+            color: var(--accents-6);
+        }
+
+        /* Sequence List */
+        .sequences-list {
+            max-height: 280px;
+            overflow-y: auto;
+            margin-bottom: 24px;
+        }
+
+        .sequence-item {
+            background: transparent;
+            border-radius: var(--radius);
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            transition: all 0.15s ease;
+        }
+
+        .sequence-item:hover {
+            background: var(--accents-1);
+        }
+
+        .sequence-item.active {
+            border-color: var(--geist-foreground);
+            background: var(--accents-1);
+        }
+
+        .sequence-info h4 {
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .sequence-info span {
+            font-size: 0.75rem;
+            color: var(--accents-5);
+        }
+
+        .sequence-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .btn-icon {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--accents-5);
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            font-size: 14px;
+        }
+
+        .btn-icon:hover {
+            background: var(--accents-2);
+            border-color: var(--accents-3);
+            color: var(--geist-foreground);
+        }
+
+        .btn-icon.delete:hover {
+            background: rgba(224, 0, 0, 0.1);
+            border-color: var(--geist-error);
+            color: var(--geist-error);
+        }
+
+        /* Form Controls */
+        .settings-group {
+            margin-bottom: 20px;
+        }
+
+        .settings-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--accents-6);
+            font-size: 0.8125rem;
+            font-weight: 400;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        input[type="number"], input[type="text"], select {
+            background: var(--geist-background);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 10px 12px;
+            color: var(--geist-foreground);
+            font-size: 0.875rem;
+            width: 100%;
+            transition: border-color 0.15s ease;
+        }
+
+        input[type="number"]:hover, input[type="text"]:hover, select:hover {
+            border-color: var(--accents-4);
+        }
+
+        input[type="number"]:focus, input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: var(--geist-foreground);
+        }
+
+        .input-with-unit {
+            position: relative;
+            flex: 1;
+        }
+
+        .input-with-unit input {
+            padding-right: 40px;
+        }
+
+        .input-with-unit .unit {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--accents-5);
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        /* Checkbox - Vercel Toggle Style */
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            appearance: none;
+            width: 36px;
+            height: 20px;
+            background: var(--accents-2);
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .checkbox-group input[type="checkbox"]::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: var(--geist-foreground);
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s ease;
+        }
+
+        .checkbox-group input[type="checkbox"]:checked {
+            background: var(--geist-foreground);
+        }
+
+        .checkbox-group input[type="checkbox"]:checked::after {
+            transform: translateX(16px);
+            background: var(--geist-background);
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            font-size: 0.875rem;
+            color: var(--accents-7);
+        }
+
+        /* Sliders */
+        .slider-group {
+            margin-bottom: 16px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .slider-header label {
+            margin: 0;
+            font-size: 0.8125rem;
+            color: var(--accents-6);
+        }
+
+        .slider-header span {
+            color: var(--geist-foreground);
+            font-weight: 500;
+            font-size: 0.875rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--accents-2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--geist-foreground);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        .hint-text {
+            font-size: 0.75rem;
+            color: var(--accents-4);
+            margin-top: 6px;
+            margin-bottom: 0;
+        }
+
+        select {
+            background: var(--geist-background);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 10px 12px;
+            color: var(--geist-foreground);
+            font-size: 0.875rem;
+            width: 100%;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+        }
+
+        select option {
+            background: var(--geist-background);
+            color: var(--geist-foreground);
+        }
+
+        /* Preview */
+        .preview-container {
+            background: var(--accents-1);
+            background-image:
+                linear-gradient(45deg, var(--accents-2) 25%, transparent 25%),
+                linear-gradient(-45deg, var(--accents-2) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, var(--accents-2) 75%),
+                linear-gradient(-45deg, transparent 75%, var(--accents-2) 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+            border-radius: var(--radius-lg);
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            position: relative;
+            padding: 24px;
+            border: 1px solid var(--border-color);
+        }
+
+        #preview-player {
+            max-width: 100%;
+            max-height: 350px;
+            width: auto;
+            height: auto;
+        }
+
+        #preview-player svg {
+            max-width: 100%;
+            max-height: 350px;
+            width: auto !important;
+            height: auto !important;
+        }
+
+        .preview-placeholder {
+            color: var(--accents-4);
+            text-align: center;
+            font-size: 0.875rem;
+        }
+
+        .preview-controls {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 16px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            color: var(--geist-foreground);
+        }
+
+        .btn:hover {
+            background: var(--accents-1);
+            border-color: var(--accents-4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--accents-7);
+        }
+
+        .btn-secondary:hover {
+            background: var(--accents-1);
+            color: var(--geist-foreground);
+        }
+
+        .btn-primary {
+            background: var(--geist-foreground);
+            color: var(--geist-background);
+            border-color: var(--geist-foreground);
+        }
+
+        .btn-primary:hover {
+            background: var(--accents-7);
+            border-color: var(--accents-7);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary:disabled:hover {
+            background: var(--geist-foreground);
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .export-buttons .btn {
+            flex: 1;
+            justify-content: center;
+            min-width: 140px;
+        }
+
+        /* Progress */
+        .progress-bar {
+            height: 2px;
+            background: var(--accents-2);
+            border-radius: 1px;
+            overflow: hidden;
+            margin-top: 16px;
+            display: none;
+        }
+
+        .progress-bar.active {
+            display: block;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--geist-foreground);
+            width: 0%;
+            transition: width 0.15s linear;
+        }
+
+        .status-message {
+            text-align: center;
+            margin-top: 12px;
+            font-size: 0.8125rem;
+            color: var(--accents-5);
+        }
+
+        /* Thumbnails */
+        .thumbnail-strip {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 12px 0;
+            margin-bottom: 16px;
+            max-width: 100%;
+            width: 100%;
+        }
+
+        .left-column {
+            min-width: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .thumbnail {
+            width: 56px;
+            height: 56px;
+            border-radius: var(--radius);
+            object-fit: contain;
+            background: var(--accents-1);
+            flex-shrink: 0;
+            border: 1px solid var(--border-color);
+            transition: border-color 0.15s ease;
+        }
+
+        .thumbnail:hover {
+            border-color: var(--accents-4);
+        }
+
+        .thumbnail.selected {
+            border-color: var(--geist-foreground);
+        }
+
+        /* Size Info */
+        .size-info {
+            background: var(--accents-1);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-top: 16px;
+            font-size: 0.8125rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .size-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .size-info-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .size-info-row span:first-child {
+            color: var(--accents-5);
+        }
+
+        .size-info-row span:last-child {
+            color: var(--geist-cyan);
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Collapsible Sections */
+        .collapsible {
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 16px;
+        }
+
+        .collapsible:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .collapsible-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding: 8px 0;
+        }
+
+        .collapsible-header:hover h3 {
+            color: var(--geist-foreground);
+        }
+
+        .collapsible-header h3 {
+            font-size: 0.8125rem;
+            font-weight: 500;
+            color: var(--accents-6);
+            transition: color 0.15s ease;
+        }
+
+        .collapsible-content {
+            padding-top: 16px;
+            display: none;
+        }
+
+        .collapsible.open .collapsible-content {
+            display: block;
+        }
+
+        .collapsible-header .arrow {
+            transition: transform 0.2s ease;
+            color: var(--accents-5);
+            font-size: 12px;
+        }
+
+        .collapsible.open .collapsible-header .arrow {
+            transform: rotate(180deg);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        /* Scrollbar - Minimal */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accents-3);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accents-4);
+        }
+
+        /* Divider */
+        .divider {
+            height: 1px;
+            background: var(--border-color);
+            margin: 24px 0;
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 8px;
+            font-size: 0.6875rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-radius: 4px;
+            background: var(--accents-1);
+            color: var(--accents-6);
+            border: 1px solid var(--border-color);
+        }
+
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tab {
+            padding: 12px 20px;
+            background: transparent;
+            border: none;
+            color: var(--accents-5);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.15s ease;
+        }
+
+        .tab:hover {
+            color: var(--accents-7);
+        }
+
+        .tab.active {
+            color: var(--geist-foreground);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--geist-foreground);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Video Preview */
+        .video-preview-container {
+            position: relative;
+            background: var(--accents-1);
+            background-image:
+                linear-gradient(45deg, var(--accents-2) 25%, transparent 25%),
+                linear-gradient(-45deg, var(--accents-2) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, var(--accents-2) 75%),
+                linear-gradient(-45deg, transparent 75%, var(--accents-2) 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+        }
+
+        .video-preview-container video {
+            max-width: 100%;
+            max-height: 350px;
+            height: auto;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .video-preview-container canvas {
+            max-width: 100%;
+            max-height: 350px;
+            height: auto;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .video-placeholder {
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accents-4);
+            font-size: 0.875rem;
+        }
+
+        /* Color Picker */
+        .color-picker-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .color-preview {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius);
+            border: 2px solid var(--border-color);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .color-preview input[type="color"] {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .color-picker-label {
+            flex: 1;
+        }
+
+        .color-picker-label span {
+            display: block;
+            font-size: 0.8125rem;
+            color: var(--accents-6);
+            margin-bottom: 2px;
+        }
+
+        .color-picker-label code {
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 0.75rem;
+            color: var(--accents-5);
+            background: var(--accents-1);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* Eyedropper button */
+        .btn-eyedropper {
+            padding: 8px 12px;
+            font-size: 0.8125rem;
+        }
+
+        .btn-eyedropper.active {
+            background: var(--geist-cyan);
+            color: var(--geist-background);
+            border-color: var(--geist-cyan);
+        }
+
+        /* Video timeline */
+        .video-timeline {
+            margin-bottom: 16px;
+        }
+
+        .video-timeline input[type="range"] {
+            width: 100%;
+        }
+
+        .timeline-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--accents-5);
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Video controls */
+        .video-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .video-controls .btn {
+            flex: 1;
+            min-width: 100px;
+            justify-content: center;
+        }
+
+        /* Split preview */
+        .preview-mode-toggle {
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            background: var(--accents-1);
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+        }
+
+        .preview-mode-btn {
+            flex: 1;
+            padding: 8px 12px;
+            background: transparent;
+            border: none;
+            color: var(--accents-5);
+            font-size: 0.8125rem;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.15s ease;
+        }
+
+        .preview-mode-btn:hover {
+            color: var(--accents-7);
+        }
+
+        .preview-mode-btn.active {
+            background: var(--geist-foreground);
+            color: var(--geist-background);
+        }
+
+        /* Extraction progress */
+        .extraction-info {
+            background: var(--accents-1);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-top: 16px;
+            font-size: 0.8125rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .extraction-info p {
+            color: var(--accents-5);
+            margin-bottom: 8px;
+        }
+
+        .extraction-info strong {
+            color: var(--geist-cyan);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <h1>LottieKit</h1>
+            </div>
+            <p class="subtitle">Convert PNG sequences to optimized Lottie animations</p>
+        </header>
+
+        <div class="main-layout">
+            <div class="left-column">
+                <div class="panel">
+                    <h2>Import</h2>
+
+                    <!-- Unified drop zone - auto-detects file type -->
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-zone-icon">↑</div>
+                        <p>Drag & drop files here</p>
+                        <p style="color: var(--accents-5); font-size: 12px; margin-top: 4px;">PNG images, folders, or MP4/WebM/MOV video</p>
+                        <p>or <span class="browse-btn" id="browseBtn">browse</span></p>
+                        <input type="file" id="fileInput" class="file-input" multiple accept="image/png" webkitdirectory>
+                        <input type="file" id="fileInputFiles" class="file-input" multiple accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime">
+                        <input type="file" id="videoInput" class="file-input" accept="video/mp4,video/webm,video/quicktime">
+                    </div>
+
+                    <!-- Hidden legacy drop zone ref for video (not displayed) -->
+                    <div id="videoDropZone" style="display: none;"></div>
+                    <div id="videoBrowseBtn" style="display: none;"></div>
+
+                    <!-- Video Import Indicator -->
+                    <div id="videoImportedBanner" style="display: none; margin-top: 8px; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--accents-3); background: var(--accents-1);">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="color: var(--accents-7); font-size: 13px;" id="videoFileName">Video loaded</span>
+                            <span class="browse-btn" onclick="clearVideoImport()" style="font-size: 12px;">Remove</span>
+                        </div>
+                    </div>
+
+                    <!-- Chroma Key / Video Editor section (shown when video loaded) -->
+                    <div class="tab-content" id="tab-video" style="display: none;">
+                        <div style="display:none" id="tab-png"></div>
+
+                        <div id="videoEditor" style="display: none;">
+                            <div class="video-preview-container">
+                                <video id="sourceVideo" muted></video>
+                                <canvas id="chromaCanvas" style="display: none;"></canvas>
+                            </div>
+
+                            <div class="preview-mode-toggle">
+                                <button class="preview-mode-btn active" data-mode="original" onclick="setPreviewMode('original')">Original</button>
+                                <button class="preview-mode-btn" data-mode="keyed" onclick="setPreviewMode('keyed')">Keyed</button>
+                                <button class="preview-mode-btn" data-mode="split" onclick="setPreviewMode('split')">Split</button>
+                            </div>
+
+                            <div class="video-timeline">
+                                <input type="range" id="videoTimeline" min="0" max="100" value="0" step="0.1">
+                                <div class="timeline-info">
+                                    <span id="currentTime">0:00.00</span>
+                                    <span id="totalTime">0:00.00</span>
+                                </div>
+                            </div>
+
+                            <div class="video-controls">
+                                <button class="btn btn-secondary" id="videoPlayPause">▶ Play</button>
+                                <button class="btn btn-secondary" id="videoStepBack">◀◀</button>
+                                <button class="btn btn-secondary" id="videoStepForward">▶▶</button>
+                            </div>
+
+                            <div class="divider"></div>
+
+                            <h2>Chroma Key</h2>
+
+                            <div class="color-picker-row">
+                                <div class="color-preview" style="background: #00ff00;">
+                                    <input type="color" id="chromaColor" value="#00ff00">
+                                </div>
+                                <div class="color-picker-label">
+                                    <span>Key Color</span>
+                                    <code id="chromaColorCode">#00FF00</code>
+                                </div>
+                                <button class="btn btn-eyedropper" id="eyedropperBtn" title="Pick color from video">⊙ Pick</button>
+                            </div>
+
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>Tolerance</label>
+                                    <span id="toleranceValue">40</span>
+                                </div>
+                                <input type="range" id="chromaTolerance" min="0" max="100" value="40">
+                                <p class="hint-text">How much color variation to remove</p>
+                            </div>
+
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>Edge Softness</label>
+                                    <span id="softnessValue">2</span>
+                                </div>
+                                <input type="range" id="chromaSoftness" min="0" max="20" value="2">
+                                <p class="hint-text">Smooth edges to reduce jagged borders</p>
+                            </div>
+
+                            <div class="slider-group">
+                                <div class="slider-header">
+                                    <label>Spill Suppression</label>
+                                    <span id="spillValue">50</span>
+                                </div>
+                                <input type="range" id="chromaSpill" min="0" max="100" value="50">
+                                <p class="hint-text">Remove color reflection on subject</p>
+                            </div>
+
+                            <div class="divider"></div>
+
+                            <h2>Frame Extraction</h2>
+
+                            <div class="settings-group">
+                                <label>Extract FPS</label>
+                                <div class="input-with-unit">
+                                    <input type="number" id="extractFps" value="30" min="1" max="60">
+                                    <span class="unit">fps</span>
+                                </div>
+                                <p class="hint-text" id="extractInfo">Frames to extract: calculating...</p>
+                            </div>
+
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="trimVideo">
+                                <label for="trimVideo">Trim video</label>
+                            </div>
+
+                            <div id="trimControls" style="display: none;">
+                                <div class="input-row" style="margin-bottom: 12px;">
+                                    <div class="input-with-unit">
+                                        <input type="number" id="trimStart" value="0" min="0" step="0.1">
+                                        <span class="unit">start</span>
+                                    </div>
+                                    <span style="color: var(--accents-4);">→</span>
+                                    <div class="input-with-unit">
+                                        <input type="number" id="trimEnd" value="0" min="0" step="0.1">
+                                        <span class="unit">end</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button class="btn btn-primary" id="extractFramesBtn" style="width: 100%; margin-top: 16px;">
+                                Extract Frames with Chroma Key
+                            </button>
+
+                            <div class="extraction-info" id="extractionInfo" style="display: none;">
+                                <p>Extracting frames... <strong id="extractionProgress">0%</strong></p>
+                                <div class="progress-bar active">
+                                    <div class="progress-bar-fill" id="extractionProgressBar" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sequences-list" id="sequencesList"></div>
+
+                    <div id="thumbnailSection" style="display: none;">
+                        <div class="divider"></div>
+                        <h2>Frames</h2>
+                        <div class="thumbnail-strip" id="thumbnailStrip"></div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h2>Preview</h2>
+                    <div class="preview-container">
+                        <div id="preview-player"></div>
+                        <div class="preview-placeholder" id="previewPlaceholder">
+                            <p>Import a sequence to preview</p>
+                        </div>
+                    </div>
+                    <div class="preview-controls">
+                        <button class="btn btn-secondary" id="playPauseBtn" disabled>
+                            ▶ Play
+                        </button>
+                        <button class="btn btn-secondary" id="stopBtn" disabled>
+                            ■ Stop
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-column">
+                <div class="panel">
+                    <h2>Settings</h2>
+
+                    <div class="settings-group">
+                        <label>Animation Name</label>
+                        <input type="text" id="animationName" placeholder="my-animation">
+                    </div>
+
+                    <div class="settings-group">
+                        <label>Frame Rate</label>
+                        <div class="input-with-unit">
+                            <input type="number" id="frameRate" value="30" min="1" max="120">
+                            <span class="unit">fps</span>
+                        </div>
+                        <p class="hint-text" id="frameRateHint">Playback speed</p>
+                    </div>
+
+                    <div class="settings-group">
+                        <label>Source FPS</label>
+                        <div class="input-with-unit">
+                            <input type="number" id="originalFps" value="30" min="1" max="120" readonly style="color: var(--accents-5); cursor: default;">
+                            <span class="unit">fps</span>
+                        </div>
+                        <p class="hint-text" id="resampleHint">Auto-detected from source</p>
+                    </div>
+
+                    <div class="settings-group">
+                        <label>Output Size</label>
+                        <div class="input-row">
+                            <div class="input-with-unit">
+                                <input type="number" id="outputWidth" placeholder="Auto" min="1">
+                                <span class="unit">W</span>
+                            </div>
+                            <span style="color: var(--accents-4);">×</span>
+                            <div class="input-with-unit">
+                                <input type="number" id="outputHeight" placeholder="Auto" min="1">
+                                <span class="unit">H</span>
+                            </div>
+                        </div>
+                        <p class="hint-text" id="outputSizeHint">Set to resize — leave blank for original</p>
+                        <div class="checkbox-group" style="margin-top: 8px;">
+                            <input type="checkbox" id="maintainAspect" checked>
+                            <label for="maintainAspect">Lock aspect ratio</label>
+                        </div>
+                    </div>
+
+                    <div class="collapsible open">
+                        <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                            <h3>Playback</h3>
+                            <span class="arrow">▾</span>
+                        </div>
+                        <div class="collapsible-content">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="loopAnimation" checked>
+                                <label for="loopAnimation">Loop animation</label>
+                            </div>
+                            <div class="settings-group" id="loopCountGroup" style="display: none;">
+                                <label>Loop Count</label>
+                                <input type="number" id="loopCount" value="0" min="0" placeholder="0 = infinite">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="collapsible open">
+                        <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                            <h3>Optimization</h3>
+                            <span class="arrow">▾</span>
+                        </div>
+                        <div class="collapsible-content">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="optimizeImages" checked>
+                                <label for="optimizeImages">Enable optimization</label>
+                            </div>
+
+                            <div class="settings-group">
+                                <label>Format</label>
+                                <select id="outputFormat">
+                                    <option value="png" selected>Auto (PNG/WebP hybrid)</option>
+                                    <option value="webp">WebP only</option>
+                                    <option value="jpeg">JPEG — no transparency</option>
+                                </select>
+                            </div>
+
+                            <div class="slider-group" id="qualitySliderGroup">
+                                <div class="slider-header">
+                                    <label>Quality</label>
+                                    <span id="qualityValue">80%</span>
+                                </div>
+                                <input type="range" id="imageQuality" min="10" max="100" value="80">
+                            </div>
+
+                            <!-- Scale and Max Dimension removed: Output Size handles all resizing -->
+                            <input type="hidden" id="imageScale" value="100">
+                            <input type="hidden" id="maxDimension" value="9999">
+                            <span id="scaleValue" style="display:none"></span>
+                            <span id="scaleDimensionsHint" style="display:none"></span>
+
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="reduceColors">
+                                <label for="reduceColors">Reduce colors (PNG)</label>
+                            </div>
+                            <div class="settings-group" id="colorCountGroup" style="display: none;">
+                                <label>Max Colors</label>
+                                <select id="colorCount">
+                                    <option value="256">256</option>
+                                    <option value="128">128</option>
+                                    <option value="64">64</option>
+                                    <option value="32">32</option>
+                                    <option value="16">16</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="collapsible open">
+                        <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                            <h3>Advanced</h3>
+                            <span class="arrow">▾</span>
+                        </div>
+                        <div class="collapsible-content">
+                            <div style="display:none">
+                                <input type="checkbox" id="externalAssets" checked>
+                            </div>
+                            <!-- External assets always enabled for dotLottie (binary assets compress far better than base64) -->
+
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="minifyJson" checked>
+                                <label for="minifyJson">Minify JSON</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="collapsible open">
+                        <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                            <h3>Aggressive Compression</h3>
+                            <span class="arrow">▾</span>
+                        </div>
+                        <div class="collapsible-content">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="aggressiveCompression">
+                                <label for="aggressiveCompression">Enable aggressive mode</label>
+                            </div>
+                            <p class="hint-text" style="margin-bottom: 16px;">Further reduces quality for much smaller files</p>
+
+                            <div id="aggressiveOptions" style="display: none;">
+                                <div class="slider-group">
+                                    <div class="slider-header">
+                                        <label>Max Colors</label>
+                                        <span id="paletteValue">64</span>
+                                    </div>
+                                    <input type="range" id="paletteSize" min="8" max="256" value="64" step="8">
+                                    <p class="hint-text">Reduce color palette for smaller files</p>
+                                </div>
+
+                                <div class="slider-group">
+                                    <div class="slider-header">
+                                        <label>Posterize Level</label>
+                                        <span id="posterizeValue">0</span>
+                                    </div>
+                                    <input type="range" id="posterizeLevel" min="0" max="6" value="0">
+                                    <p class="hint-text">Reduce color depth (0=off, higher=more reduction)</p>
+                                </div>
+
+                                <div class="checkbox-group">
+                                    <input type="checkbox" id="skipSimilarFrames" checked>
+                                    <label for="skipSimilarFrames">Skip similar frames</label>
+                                </div>
+                                <p class="hint-text" style="margin-bottom: 8px;">Removes near-duplicate frames</p>
+
+                                <div class="slider-group">
+                                    <div class="slider-header">
+                                        <label>Similarity Threshold</label>
+                                        <span id="similarityValue">3%</span>
+                                    </div>
+                                    <input type="range" id="similarityThreshold" min="1" max="15" value="3">
+                                    <p class="hint-text">Higher = more frames skipped</p>
+                                </div>
+
+                                <div class="checkbox-group">
+                                    <input type="checkbox" id="cropTransparent" checked>
+                                    <label for="cropTransparent">Auto-crop transparent edges</label>
+                                </div>
+                                <p class="hint-text" style="margin-bottom: 8px;">Trim empty space around content</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="collapsible">
+                        <div class="collapsible-header" onclick="toggleCollapsible(this)">
+                            <h3>Batch</h3>
+                            <span class="arrow">▾</span>
+                        </div>
+                        <div class="collapsible-content">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="batchExport">
+                                <label for="batchExport">Export all sequences</label>
+                            </div>
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="zipBatch">
+                                <label for="zipBatch">Package as ZIP</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="size-info" id="sizeInfo" style="display: none;">
+                        <div class="size-info-row">
+                            <span>Original</span>
+                            <span id="originalSize">-</span>
+                        </div>
+                        <div class="size-info-row">
+                            <span>JSON</span>
+                            <span id="jsonSize">-</span>
+                        </div>
+                        <div class="size-info-row">
+                            <span>.lottie</span>
+                            <span id="lottieSize">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h2>Export</h2>
+                    <p class="hint-text" style="margin-bottom: 8px; color: var(--accents-5);">Lottie Formats</p>
+                    <div class="export-buttons" style="margin-bottom: 12px;">
+                        <button class="btn btn-primary" id="exportJson" disabled>
+                            Export JSON
+                        </button>
+                        <button class="btn btn-primary" id="exportLottie" disabled>
+                            Export .lottie
+                        </button>
+                    </div>
+                    <p class="hint-text" style="margin-bottom: 8px; color: var(--accents-5);">Image &amp; Video (with transparency)</p>
+                    <div class="export-buttons" style="margin-bottom: 12px;">
+                        <button class="btn btn-primary" id="exportPngSeq" disabled>
+                            Export PNG Sequence
+                        </button>
+                        <button class="btn btn-primary" id="exportWebm" disabled>
+                            Export WebM Video
+                        </button>
+                    </div>
+                    <div class="progress-bar" id="progressBar">
+                        <div class="progress-bar-fill" id="progressFill"></div>
+                    </div>
+                    <p class="status-message" id="statusMessage"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        const state = {
+            sequences: [],
+            activeSequenceIndex: -1,
+            lottieAnimation: null,
+            isPlaying: false,
+            // Video state
+            videoLoaded: false,
+            videoDuration: 0,
+            videoWidth: 0,
+            videoHeight: 0,
+            previewMode: 'original',
+            isVideoPlaying: false,
+            eyedropperActive: false,
+            chromaSettings: {
+                color: { r: 0, g: 255, b: 0 },
+                tolerance: 40,
+                softness: 2,
+                spill: 50
+            }
+        };
+
+        // DOM Elements
+        const elements = {
+            dropZone: document.getElementById('dropZone'),
+            fileInput: document.getElementById('fileInput'),
+            fileInputFiles: document.getElementById('fileInputFiles'),
+            browseBtn: document.getElementById('browseBtn'),
+            sequencesList: document.getElementById('sequencesList'),
+            thumbnailSection: document.getElementById('thumbnailSection'),
+            thumbnailStrip: document.getElementById('thumbnailStrip'),
+            previewPlayer: document.getElementById('preview-player'),
+            previewPlaceholder: document.getElementById('previewPlaceholder'),
+            playPauseBtn: document.getElementById('playPauseBtn'),
+            stopBtn: document.getElementById('stopBtn'),
+            animationName: document.getElementById('animationName'),
+            frameRate: document.getElementById('frameRate'),
+            frameRateHint: document.getElementById('frameRateHint'),
+            originalFps: document.getElementById('originalFps'),
+            resampleHint: document.getElementById('resampleHint'),
+            outputWidth: document.getElementById('outputWidth'),
+            outputHeight: document.getElementById('outputHeight'),
+            maintainAspect: document.getElementById('maintainAspect'),
+            loopAnimation: document.getElementById('loopAnimation'),
+            loopCount: document.getElementById('loopCount'),
+            loopCountGroup: document.getElementById('loopCountGroup'),
+            optimizeImages: document.getElementById('optimizeImages'),
+            outputFormat: document.getElementById('outputFormat'),
+            imageQuality: document.getElementById('imageQuality'),
+            qualityValue: document.getElementById('qualityValue'),
+            qualitySliderGroup: document.getElementById('qualitySliderGroup'),
+            imageScale: document.getElementById('imageScale'),
+            scaleValue: document.getElementById('scaleValue'),
+            scaleDimensionsHint: document.getElementById('scaleDimensionsHint'),
+            maxDimension: document.getElementById('maxDimension'),
+            reduceColors: document.getElementById('reduceColors'),
+            colorCount: document.getElementById('colorCount'),
+            colorCountGroup: document.getElementById('colorCountGroup'),
+            externalAssets: document.getElementById('externalAssets'),
+            minifyJson: document.getElementById('minifyJson'),
+            batchExport: document.getElementById('batchExport'),
+            zipBatch: document.getElementById('zipBatch'),
+            sizeInfo: document.getElementById('sizeInfo'),
+            originalSize: document.getElementById('originalSize'),
+            jsonSize: document.getElementById('jsonSize'),
+            lottieSize: document.getElementById('lottieSize'),
+            exportJson: document.getElementById('exportJson'),
+            exportLottie: document.getElementById('exportLottie'),
+            exportPngSeq: document.getElementById('exportPngSeq'),
+            exportWebm: document.getElementById('exportWebm'),
+            progressBar: document.getElementById('progressBar'),
+            progressFill: document.getElementById('progressFill'),
+            statusMessage: document.getElementById('statusMessage'),
+            // Video elements
+            videoDropZone: document.getElementById('videoDropZone'),
+            videoBrowseBtn: document.getElementById('videoBrowseBtn'),
+            videoInput: document.getElementById('videoInput'),
+            videoEditor: document.getElementById('videoEditor'),
+            sourceVideo: document.getElementById('sourceVideo'),
+            chromaCanvas: document.getElementById('chromaCanvas'),
+            videoTimeline: document.getElementById('videoTimeline'),
+            currentTime: document.getElementById('currentTime'),
+            totalTime: document.getElementById('totalTime'),
+            videoPlayPause: document.getElementById('videoPlayPause'),
+            videoStepBack: document.getElementById('videoStepBack'),
+            videoStepForward: document.getElementById('videoStepForward'),
+            chromaColor: document.getElementById('chromaColor'),
+            chromaColorCode: document.getElementById('chromaColorCode'),
+            eyedropperBtn: document.getElementById('eyedropperBtn'),
+            chromaTolerance: document.getElementById('chromaTolerance'),
+            toleranceValue: document.getElementById('toleranceValue'),
+            chromaSoftness: document.getElementById('chromaSoftness'),
+            softnessValue: document.getElementById('softnessValue'),
+            chromaSpill: document.getElementById('chromaSpill'),
+            spillValue: document.getElementById('spillValue'),
+            extractFps: document.getElementById('extractFps'),
+            extractInfo: document.getElementById('extractInfo'),
+            trimVideo: document.getElementById('trimVideo'),
+            trimControls: document.getElementById('trimControls'),
+            trimStart: document.getElementById('trimStart'),
+            trimEnd: document.getElementById('trimEnd'),
+            extractFramesBtn: document.getElementById('extractFramesBtn'),
+            extractionInfo: document.getElementById('extractionInfo'),
+            extractionProgress: document.getElementById('extractionProgress'),
+            extractionProgressBar: document.getElementById('extractionProgressBar'),
+            // Aggressive compression elements
+            aggressiveCompression: document.getElementById('aggressiveCompression'),
+            aggressiveOptions: document.getElementById('aggressiveOptions'),
+            paletteSize: document.getElementById('paletteSize'),
+            paletteValue: document.getElementById('paletteValue'),
+            posterizeLevel: document.getElementById('posterizeLevel'),
+            posterizeValue: document.getElementById('posterizeValue'),
+            skipSimilarFrames: document.getElementById('skipSimilarFrames'),
+            similarityThreshold: document.getElementById('similarityThreshold'),
+            similarityValue: document.getElementById('similarityValue'),
+            cropTransparent: document.getElementById('cropTransparent')
+        };
+
+        // Initialize event listeners
+        function init() {
+            // Drag and drop
+            elements.dropZone.addEventListener('dragover', handleDragOver);
+            elements.dropZone.addEventListener('dragleave', handleDragLeave);
+            elements.dropZone.addEventListener('drop', handleDrop);
+            elements.dropZone.addEventListener('click', () => elements.fileInputFiles.click());
+            elements.browseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                elements.fileInputFiles.click();
+            });
+
+            // File inputs
+            elements.fileInput.addEventListener('change', handleFileSelect);
+            elements.fileInputFiles.addEventListener('change', handleFileSelect);
+
+            // Controls
+            elements.playPauseBtn.addEventListener('click', togglePlayPause);
+            elements.stopBtn.addEventListener('click', stopAnimation);
+
+            // Settings - these trigger both size update AND preview update
+            elements.imageQuality.addEventListener('input', () => {
+                elements.qualityValue.textContent = elements.imageQuality.value + '%';
+                updateSizeInfo();
+                schedulePreviewUpdate();
+            });
+
+            elements.outputFormat.addEventListener('change', () => {
+                // Show/hide quality slider based on format (PNG doesn't use quality)
+                const format = elements.outputFormat.value;
+                // Quality slider applies to all modes (Auto uses it for WebP comparison, WebP/JPEG use it directly)
+                elements.qualitySliderGroup.style.display = 'block';
+                // Show color reduction option for Auto mode (it's PNG-based)
+                const colorSection = elements.reduceColors.parentElement;
+                colorSection.style.display = (format === 'png') ? 'flex' : 'none';
+                if (format !== 'png') {
+                    elements.colorCountGroup.style.display = 'none';
+                }
+                updateSizeInfo();
+                schedulePreviewUpdate();
+            });
+
+            elements.reduceColors.addEventListener('change', () => {
+                elements.colorCountGroup.style.display = elements.reduceColors.checked ? 'block' : 'none';
+                updateSizeInfo();
+                schedulePreviewUpdate();
+            });
+
+            elements.colorCount.addEventListener('change', () => {
+                updateSizeInfo();
+                schedulePreviewUpdate();
+            });
+
+            elements.optimizeImages.addEventListener('change', () => {
+                updateSizeInfo();
+                schedulePreviewUpdate();
+            });
+
+            elements.loopAnimation.addEventListener('change', () => {
+                elements.loopCountGroup.style.display = elements.loopAnimation.checked ? 'none' : 'block';
+            });
+
+            elements.outputWidth.addEventListener('change', handleSizeChange);
+            elements.outputHeight.addEventListener('change', handleSizeChange);
+
+            elements.outputWidth.addEventListener('input', updateSizeInfo);
+            elements.outputHeight.addEventListener('input', updateSizeInfo);
+
+            // Advanced compression options
+            elements.externalAssets.addEventListener('change', updateSizeInfo);
+            elements.minifyJson.addEventListener('change', updateSizeInfo);
+
+            // Aggressive compression options
+            elements.aggressiveCompression.addEventListener('change', () => {
+                elements.aggressiveOptions.style.display = elements.aggressiveCompression.checked ? 'block' : 'none';
+                updateSizeInfo();
+                schedulePreviewUpdate();
+            });
+            elements.paletteSize.addEventListener('input', () => {
+                elements.paletteValue.textContent = elements.paletteSize.value;
+                updateSizeInfo();
+                schedulePreviewUpdate();
+            });
+            elements.posterizeLevel.addEventListener('input', () => {
+                elements.posterizeValue.textContent = elements.posterizeLevel.value;
+                updateSizeInfo();
+                schedulePreviewUpdate();
+            });
+            elements.skipSimilarFrames.addEventListener('change', () => {
+                updateSizeInfo();
+            });
+            elements.similarityThreshold.addEventListener('input', () => {
+                elements.similarityValue.textContent = elements.similarityThreshold.value + '%';
+                updateSizeInfo();
+            });
+            elements.cropTransparent.addEventListener('change', () => {
+                updateSizeInfo();
+                schedulePreviewUpdate();
+            });
+
+            // Frame rate settings - trigger size update and preview
+            elements.frameRate.addEventListener('change', () => {
+                updateSizeInfo();
+                updateFrameRateHint();
+                schedulePreviewUpdate();
+            });
+            elements.frameRate.addEventListener('input', () => {
+                updateFrameRateHint();
+            });
+            elements.originalFps.addEventListener('change', () => {
+                updateSizeInfo();
+                updateFrameRateHint();
+                schedulePreviewUpdate();
+            });
+            elements.originalFps.addEventListener('input', () => {
+                updateFrameRateHint();
+            });
+
+            // Export buttons
+            elements.exportJson.addEventListener('click', () => exportAnimation('json'));
+            elements.exportLottie.addEventListener('click', () => exportAnimation('lottie'));
+            elements.exportPngSeq.addEventListener('click', () => exportPngSequence());
+            elements.exportWebm.addEventListener('click', () => exportWebmVideo());
+
+            // Video event listeners
+            initVideoEventListeners();
+        }
+
+        // Video event listeners
+        function initVideoEventListeners() {
+            // Video drop zone
+            elements.videoDropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                elements.videoDropZone.classList.add('dragover');
+            });
+            elements.videoDropZone.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                elements.videoDropZone.classList.remove('dragover');
+            });
+            elements.videoDropZone.addEventListener('drop', handleVideoDrop);
+            elements.videoDropZone.addEventListener('click', () => elements.videoInput.click());
+            elements.videoBrowseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                elements.videoInput.click();
+            });
+            elements.videoInput.addEventListener('change', handleVideoSelect);
+
+            // Video playback controls
+            elements.sourceVideo.addEventListener('loadedmetadata', handleVideoLoaded);
+            elements.sourceVideo.addEventListener('timeupdate', handleVideoTimeUpdate);
+            elements.sourceVideo.addEventListener('play', () => {
+                state.isVideoPlaying = true;
+                elements.videoPlayPause.textContent = '❚❚ Pause';
+                startChromaPreview();
+            });
+            elements.sourceVideo.addEventListener('pause', () => {
+                state.isVideoPlaying = false;
+                elements.videoPlayPause.textContent = '▶ Play';
+                stopChromaPreview();
+                updateChromaPreview();
+            });
+
+            elements.videoPlayPause.addEventListener('click', toggleVideoPlayPause);
+            elements.videoStepBack.addEventListener('click', () => stepVideo(-1));
+            elements.videoStepForward.addEventListener('click', () => stepVideo(1));
+            elements.videoTimeline.addEventListener('input', handleTimelineChange);
+
+            // Chroma key controls
+            elements.chromaColor.addEventListener('input', (e) => {
+                const hex = e.target.value;
+                state.chromaSettings.color = hexToRgb(hex);
+                elements.chromaColorCode.textContent = hex.toUpperCase();
+                e.target.parentElement.style.background = hex;
+                updateChromaPreview();
+            });
+
+            elements.eyedropperBtn.addEventListener('click', toggleEyedropper);
+            elements.chromaCanvas.addEventListener('click', handleCanvasClick);
+
+            elements.chromaTolerance.addEventListener('input', (e) => {
+                state.chromaSettings.tolerance = parseInt(e.target.value);
+                elements.toleranceValue.textContent = e.target.value;
+                updateChromaPreview();
+            });
+
+            elements.chromaSoftness.addEventListener('input', (e) => {
+                state.chromaSettings.softness = parseInt(e.target.value);
+                elements.softnessValue.textContent = e.target.value;
+                updateChromaPreview();
+            });
+
+            elements.chromaSpill.addEventListener('input', (e) => {
+                state.chromaSettings.spill = parseInt(e.target.value);
+                elements.spillValue.textContent = e.target.value;
+                updateChromaPreview();
+            });
+
+            // Trim controls
+            elements.trimVideo.addEventListener('change', () => {
+                elements.trimControls.style.display = elements.trimVideo.checked ? 'block' : 'none';
+                updateExtractInfo();
+            });
+            elements.trimStart.addEventListener('input', updateExtractInfo);
+            elements.trimEnd.addEventListener('input', updateExtractInfo);
+            elements.extractFps.addEventListener('input', updateExtractInfo);
+
+            // Extract button
+            elements.extractFramesBtn.addEventListener('click', extractFramesWithChromaKey);
+
+            // Handle window resize to update canvas display size
+            window.addEventListener('resize', () => {
+                if (state.videoLoaded && state.previewMode !== 'original') {
+                    updateCanvasDisplaySize();
+                    updateChromaPreview();
+                }
+            });
+        }
+
+        // Drag and drop handlers
+        function handleDragOver(e) {
+            e.preventDefault();
+            elements.dropZone.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            elements.dropZone.classList.remove('dragover');
+        }
+
+        async function handleDrop(e) {
+            e.preventDefault();
+            elements.dropZone.classList.remove('dragover');
+
+            // Check for direct video files first
+            const droppedFiles = e.dataTransfer.files;
+            for (let i = 0; i < droppedFiles.length; i++) {
+                if (droppedFiles[i].type.startsWith('video/')) {
+                    showVideoEditor();
+                    loadVideo(droppedFiles[i]);
+                    return;
+                }
+            }
+
+            // Otherwise, traverse for image files
+            const items = e.dataTransfer.items;
+            const files = [];
+
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i].webkitGetAsEntry();
+                if (item) {
+                    await traverseFileTree(item, files);
+                }
+            }
+
+            if (files.length > 0) {
+                processFiles(files);
+            }
+        }
+
+        async function traverseFileTree(item, files) {
+            if (item.isFile) {
+                const file = await new Promise(resolve => item.file(resolve));
+                if (file.type.startsWith('image/')) {
+                    files.push(file);
+                }
+            } else if (item.isDirectory) {
+                const dirReader = item.createReader();
+                const entries = await new Promise(resolve => dirReader.readEntries(resolve));
+                for (const entry of entries) {
+                    await traverseFileTree(entry, files);
+                }
+            }
+        }
+
+        function handleFileSelect(e) {
+            const files = Array.from(e.target.files);
+
+            // Auto-detect: if a video file is selected, route to video import
+            const videoFile = files.find(f => f.type.startsWith('video/'));
+            if (videoFile) {
+                showVideoEditor();
+                loadVideo(videoFile);
+                e.target.value = '';
+                return;
+            }
+
+            // Otherwise treat as image files
+            const imageFiles = files.filter(f => f.type.startsWith('image/'));
+            if (imageFiles.length > 0) {
+                processFiles(imageFiles);
+            }
+            e.target.value = '';
+        }
+
+        // Process uploaded files
+        async function processFiles(files) {
+            // Sort files naturally (handle numbers correctly)
+            files.sort((a, b) => {
+                return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+            });
+
+            // Group files by folder/prefix
+            const sequences = groupFilesIntoSequences(files);
+
+            for (const [name, seqFiles] of Object.entries(sequences)) {
+                const frames = [];
+                let totalSize = 0;
+                let width = 0;
+                let height = 0;
+
+                for (const file of seqFiles) {
+                    const dataUrl = await readFileAsDataURL(file);
+                    const dimensions = await getImageDimensions(dataUrl);
+
+                    if (width === 0) {
+                        width = dimensions.width;
+                        height = dimensions.height;
+                    }
+
+                    frames.push({
+                        name: file.name,
+                        dataUrl: dataUrl,
+                        size: file.size
+                    });
+                    totalSize += file.size;
+                }
+
+                state.sequences.push({
+                    name: name,
+                    frames: frames,
+                    width: width,
+                    height: height,
+                    totalSize: totalSize
+                });
+            }
+
+            updateSequencesList();
+
+            if (state.activeSequenceIndex === -1 && state.sequences.length > 0) {
+                selectSequence(0);
+            }
+
+            updateExportButtons();
+        }
+
+        function groupFilesIntoSequences(files) {
+            // Try to detect common prefixes or group by folder
+            const sequences = {};
+
+            for (const file of files) {
+                // Extract base name without numbers and extension
+                let baseName = file.name.replace(/\d+\.png$/i, '').replace(/_+$/, '').replace(/-+$/, '') || 'sequence';
+
+                // Also consider webkitRelativePath if available
+                if (file.webkitRelativePath) {
+                    const parts = file.webkitRelativePath.split('/');
+                    if (parts.length > 1) {
+                        baseName = parts[parts.length - 2];
+                    }
+                }
+
+                if (!sequences[baseName]) {
+                    sequences[baseName] = [];
+                }
+                sequences[baseName].push(file);
+            }
+
+            return sequences;
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function getImageDimensions(dataUrl) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve({ width: img.width, height: img.height });
+                img.src = dataUrl;
+            });
+        }
+
+        // UI Updates
+        function updateSequencesList() {
+            elements.sequencesList.innerHTML = state.sequences.map((seq, index) => `
+                <div class="sequence-item ${index === state.activeSequenceIndex ? 'active' : ''}" onclick="selectSequence(${index})">
+                    <div class="sequence-info">
+                        <h4>${seq.name}</h4>
+                        <span>${seq.frames.length} frames • ${seq.width}×${seq.height} • ${formatSize(seq.totalSize)}</span>
+                    </div>
+                    <div class="sequence-actions">
+                        <button class="btn-icon delete" onclick="event.stopPropagation(); removeSequence(${index})" title="Remove">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectSequence(index) {
+            state.activeSequenceIndex = index;
+            const seq = state.sequences[index];
+
+            elements.animationName.value = seq.name;
+
+            // Update output size fields
+            elements.outputWidth.placeholder = seq.width;
+            elements.outputHeight.placeholder = seq.height;
+
+            updateSequencesList();
+            updateThumbnails();
+            updateSizeInfo();
+            updateScaleDimensionsDisplay();
+            updateFrameRateHint();
+            updatePreview(true); // Apply optimization to preview
+            updateExportButtons();
+        }
+
+        function removeSequence(index) {
+            state.sequences.splice(index, 1);
+
+            if (state.activeSequenceIndex >= state.sequences.length) {
+                state.activeSequenceIndex = state.sequences.length - 1;
+            }
+
+            updateSequencesList();
+
+            if (state.activeSequenceIndex >= 0) {
+                selectSequence(state.activeSequenceIndex);
+            } else {
+                clearPreview();
+            }
+
+            updateExportButtons();
+        }
+
+        function updateThumbnails() {
+            const seq = state.sequences[state.activeSequenceIndex];
+            if (!seq) {
+                elements.thumbnailSection.style.display = 'none';
+                return;
+            }
+
+            elements.thumbnailSection.style.display = 'block';
+            elements.thumbnailStrip.innerHTML = seq.frames.map((frame, index) => `
+                <img src="${frame.dataUrl}" class="thumbnail" alt="Frame ${index + 1}" title="${frame.name}">
+            `).join('');
+        }
+
+        // Cache for sample-based size estimates
+        let sizeEstimateCache = {
+            settingsHash: null,
+            sampleSize: null,
+            estimatedFrameCount: null
+        };
+
+        function updateSizeInfo() {
+            const seq = state.sequences[state.activeSequenceIndex];
+            if (!seq) {
+                elements.sizeInfo.style.display = 'none';
+                return;
+            }
+
+            elements.sizeInfo.style.display = 'block';
+            elements.originalSize.textContent = formatSize(seq.totalSize);
+
+            // Show "calculating..." initially
+            elements.jsonSize.textContent = 'Calculating...';
+            elements.lottieSize.textContent = 'Calculating...';
+
+            // Debounce the actual calculation
+            calculateActualSizeEstimate(seq);
+        }
+
+        // Debounced size calculation
+        let sizeCalcTimeout = null;
+        function calculateActualSizeEstimate(seq) {
+            if (sizeCalcTimeout) clearTimeout(sizeCalcTimeout);
+            sizeCalcTimeout = setTimeout(() => doCalculateSizeEstimate(seq), 200);
+        }
+
+        async function doCalculateSizeEstimate(seq) {
+            const optimizeEnabled = elements.optimizeImages.checked;
+
+            // Frame rate resampling
+            const outputFps = parseInt(elements.frameRate.value) || 30;
+            const originalFps = parseInt(elements.originalFps.value) || 30;
+            const totalFrames = seq.frames.length;
+            const frameIndices = calculateFrameIndices(totalFrames, originalFps, outputFps);
+            let estimatedFrameCount = frameIndices.length;
+
+            // Aggressive settings
+            const aggressiveMode = elements.aggressiveCompression.checked;
+            const skipSimilar = aggressiveMode && elements.skipSimilarFrames.checked;
+            const similarityThreshold = parseInt(elements.similarityThreshold.value) || 3;
+
+            // Estimate frame reduction from similarity skipping
+            if (skipSimilar) {
+                const skipFactor = 1 - (similarityThreshold / 100);
+                estimatedFrameCount = Math.max(2, Math.ceil(estimatedFrameCount * skipFactor));
+            }
+
+            // Get advanced compression settings
+            const useExternalAssets = elements.externalAssets.checked;
+            const shouldMinify = elements.minifyJson.checked;
+
+            if (!optimizeEnabled) {
+                // No optimization - calculate from original frame sizes
+                const avgFrameSize = seq.totalSize / totalFrames;
+                const base64Size = Math.ceil(avgFrameSize * 1.37); // Base64 overhead
+
+                // JSON structure overhead per frame
+                const jsonStructurePerFrame = 200;
+                const jsonTotalSize = (base64Size + jsonStructurePerFrame) * estimatedFrameCount + 1000;
+
+                // ZIP compression for .lottie (base64 compresses well)
+                const lottieSize = Math.ceil(jsonTotalSize * 0.55);
+
+                displaySizeEstimates(jsonTotalSize, lottieSize, seq.totalSize);
+                return;
+            }
+
+            // Sample-based calculation: optimize sample frames to get real compression ratios
+            try {
+                // Sample multiple frames for better accuracy (beginning, middle, end)
+                const sampleIndices = [
+                    0,
+                    Math.floor(frameIndices.length / 2),
+                    frameIndices.length - 1
+                ].filter((v, i, a) => a.indexOf(v) === i); // Remove duplicates
+
+                let totalOptimizedSize = 0;
+                let totalBase64Length = 0;
+
+                for (const idx of sampleIndices) {
+                    const sampleFrameIdx = frameIndices[idx];
+                    const sampleFrame = seq.frames[sampleFrameIdx];
+                    const optimizedDataUrl = await optimizeImage(sampleFrame.dataUrl, null);
+                    const base64Data = optimizedDataUrl.split(',')[1];
+                    totalOptimizedSize += Math.ceil((base64Data.length * 3) / 4);
+                    totalBase64Length += base64Data.length;
+                }
+
+                // Average sizes per frame
+                const avgOptimizedSize = totalOptimizedSize / sampleIndices.length;
+                const avgBase64Length = totalBase64Length / sampleIndices.length;
+
+                // Calculate JSON size (with base64 embedded)
+                const jsonStructurePerFrame = 250; // JSON structure around each asset
+                const jsonPerFrame = avgBase64Length + jsonStructurePerFrame;
+                const jsonBaseStructure = 500; // Base Lottie structure
+
+                let jsonTotalSize = jsonBaseStructure + (jsonPerFrame * estimatedFrameCount);
+                if (shouldMinify) {
+                    jsonTotalSize = Math.ceil(jsonTotalSize * 0.95); // Minification saves ~5%
+                }
+
+                // Calculate .lottie size by simulating actual ZIP compression
+                let lottieSize;
+                if (useExternalAssets) {
+                    // Create a test ZIP to measure actual compression
+                    const testZip = new JSZip();
+
+                    // Add sample image data as binary (simulating what export does)
+                    const sampleFrameIdx = frameIndices[Math.floor(frameIndices.length / 2)];
+                    const sampleFrame = seq.frames[sampleFrameIdx];
+                    const optimizedDataUrl = await optimizeImage(sampleFrame.dataUrl, null);
+                    const base64Data = optimizedDataUrl.split(',')[1];
+                    const binaryData = atob(base64Data);
+                    const bytes = new Uint8Array(binaryData.length);
+                    for (let j = 0; j < binaryData.length; j++) {
+                        bytes[j] = binaryData.charCodeAt(j);
+                    }
+                    testZip.file('test.img', bytes);
+
+                    // Test actual compression ratio
+                    const testBlob = await testZip.generateAsync({
+                        type: 'blob',
+                        compression: 'DEFLATE',
+                        compressionOptions: { level: 9 }
+                    });
+
+                    const actualCompressionRatio = testBlob.size / bytes.length;
+
+                    // Estimate total: compressed images + compressed JSON + ZIP overhead
+                    const imagesSize = avgOptimizedSize * estimatedFrameCount;
+                    const jsonOnlySize = (jsonStructurePerFrame * estimatedFrameCount) + jsonBaseStructure;
+
+                    const compressedImages = Math.ceil(imagesSize * actualCompressionRatio);
+                    const compressedJson = Math.ceil(jsonOnlySize * 0.35); // JSON compresses well
+
+                    lottieSize = compressedImages + compressedJson + 200; // ZIP overhead
+                } else {
+                    // For embedded base64, test actual ZIP compression of JSON-like content
+                    const testZip = new JSZip();
+                    const sampleJson = JSON.stringify({ data: 'x'.repeat(Math.floor(avgBase64Length)) });
+                    testZip.file('test.json', sampleJson);
+
+                    const testBlob = await testZip.generateAsync({
+                        type: 'blob',
+                        compression: 'DEFLATE',
+                        compressionOptions: { level: 9 }
+                    });
+
+                    const compressionRatio = testBlob.size / sampleJson.length;
+                    lottieSize = Math.ceil(jsonTotalSize * compressionRatio) + 200;
+                }
+
+                displaySizeEstimates(jsonTotalSize, lottieSize, seq.totalSize);
+
+            } catch (error) {
+                console.error('Size estimation error:', error);
+                elements.jsonSize.textContent = 'Est. unavailable';
+                elements.lottieSize.textContent = 'Est. unavailable';
+            }
+        }
+
+        function displaySizeEstimates(jsonSize, lottieSize, originalSize) {
+            elements.jsonSize.textContent = formatSize(jsonSize);
+            elements.lottieSize.textContent = formatSize(lottieSize);
+
+            // Show reduction percentage
+            const jsonReduction = 1 - (jsonSize / (originalSize * 1.5)); // Compare to unoptimized base64
+            if (jsonReduction > 0.05) {
+                elements.jsonSize.textContent += ` (~${Math.round(jsonReduction * 100)}% smaller)`;
+            }
+
+            const lottieReduction = 1 - (lottieSize / originalSize);
+            if (lottieReduction > 0.05) {
+                elements.lottieSize.textContent += ` (~${Math.round(lottieReduction * 100)}% smaller)`;
+            }
+        }
+
+        function updateScaleDimensionsDisplay() {
+            // Now handled by Output Size fields — this function is a no-op
+        }
+
+        function updateFrameRateHint() {
+            const seq = state.sequences[state.activeSequenceIndex];
+            if (!seq) {
+                elements.frameRateHint.textContent = 'Playback speed';
+                elements.resampleHint.textContent = 'Set this to your source footage FPS. If output FPS is lower, frames will be skipped to reduce file size.';
+                return;
+            }
+
+            const outputFps = parseInt(elements.frameRate.value) || 30;
+            const originalFps = parseInt(elements.originalFps.value) || 30;
+            const totalFrames = seq.frames.length;
+
+            // Calculate how many frames will be used
+            const frameIndices = calculateFrameIndices(totalFrames, originalFps, outputFps);
+            const usedFrames = frameIndices.length;
+
+            // Update hints
+            elements.frameRateHint.textContent = `Playback speed: ${outputFps} fps`;
+
+            if (outputFps < originalFps && usedFrames < totalFrames) {
+                const reduction = Math.round((1 - usedFrames / totalFrames) * 100);
+                elements.resampleHint.textContent = `Will use ${usedFrames} of ${totalFrames} frames (${reduction}% reduction). Animation duration: ${(usedFrames / outputFps).toFixed(2)}s`;
+            } else if (outputFps === originalFps) {
+                elements.resampleHint.textContent = `Using all ${totalFrames} frames. Animation duration: ${(totalFrames / outputFps).toFixed(2)}s`;
+            } else {
+                elements.resampleHint.textContent = `Output FPS higher than source - all ${totalFrames} frames will be used. Duration: ${(totalFrames / outputFps).toFixed(2)}s`;
+            }
+        }
+
+        // Calculate which frame indices to use based on FPS resampling
+        function calculateFrameIndices(totalFrames, originalFps, outputFps) {
+            // If output FPS >= original FPS, use all frames
+            if (outputFps >= originalFps) {
+                return Array.from({ length: totalFrames }, (_, i) => i);
+            }
+
+            // Calculate which frames to keep
+            const ratio = originalFps / outputFps;
+            const indices = [];
+
+            for (let i = 0; i < totalFrames; i++) {
+                // Use frame if it falls on a sample point
+                const samplePoint = Math.floor(i / ratio);
+                const nextSamplePoint = Math.floor((i + 1) / ratio);
+
+                if (samplePoint !== nextSamplePoint || i === 0) {
+                    indices.push(i);
+                }
+            }
+
+            // Simpler approach: evenly sample frames
+            const targetFrameCount = Math.ceil(totalFrames * outputFps / originalFps);
+            const evenIndices = [];
+            for (let i = 0; i < targetFrameCount; i++) {
+                const sourceIndex = Math.min(Math.floor(i * ratio), totalFrames - 1);
+                if (evenIndices.length === 0 || evenIndices[evenIndices.length - 1] !== sourceIndex) {
+                    evenIndices.push(sourceIndex);
+                }
+            }
+
+            return evenIndices;
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function updateExportButtons() {
+            const hasSequences = state.sequences.length > 0;
+            elements.exportJson.disabled = !hasSequences;
+            elements.exportLottie.disabled = !hasSequences;
+            elements.exportPngSeq.disabled = !hasSequences;
+            elements.exportWebm.disabled = !hasSequences;
+            elements.playPauseBtn.disabled = !hasSequences;
+            elements.stopBtn.disabled = !hasSequences;
+        }
+
+        // Preview with debouncing
+        let previewTimeout = null;
+        let isPreviewUpdating = false;
+
+        function schedulePreviewUpdate() {
+            if (previewTimeout) {
+                clearTimeout(previewTimeout);
+            }
+            previewTimeout = setTimeout(() => {
+                updatePreview(true); // true = apply optimization
+            }, 300); // 300ms debounce
+        }
+
+        async function updatePreview(applyOptimization = false) {
+            const seq = state.sequences[state.activeSequenceIndex];
+            if (!seq) {
+                clearPreview();
+                return;
+            }
+
+            // Prevent multiple simultaneous updates
+            if (isPreviewUpdating) return;
+            isPreviewUpdating = true;
+
+            elements.previewPlaceholder.style.display = 'none';
+
+            // Show loading state if optimizing
+            if (applyOptimization && elements.optimizeImages.checked) {
+                elements.previewPlayer.style.opacity = '0.5';
+                elements.statusMessage.textContent = 'Updating preview...';
+            }
+
+            try {
+                const lottieData = await generateLottieJSON(seq, applyOptimization);
+
+                if (state.lottieAnimation) {
+                    state.lottieAnimation.destroy();
+                }
+
+                elements.previewPlayer.style.opacity = '1';
+
+                state.lottieAnimation = lottie.loadAnimation({
+                    container: elements.previewPlayer,
+                    renderer: 'svg',
+                    loop: elements.loopAnimation.checked,
+                    autoplay: true,
+                    animationData: lottieData,
+                    rendererSettings: {
+                        preserveAspectRatio: 'xMidYMid meet',
+                        progressiveLoad: true
+                    }
+                });
+
+                state.isPlaying = true;
+                updatePlayPauseButton();
+                elements.statusMessage.textContent = '';
+            } catch (error) {
+                console.error('Preview error:', error);
+                elements.statusMessage.textContent = 'Preview error';
+            } finally {
+                isPreviewUpdating = false;
+                elements.previewPlayer.style.opacity = '1';
+            }
+        }
+
+        function clearPreview() {
+            if (state.lottieAnimation) {
+                state.lottieAnimation.destroy();
+                state.lottieAnimation = null;
+            }
+            elements.previewPlayer.innerHTML = '';
+            elements.previewPlaceholder.style.display = 'flex';
+            elements.thumbnailSection.style.display = 'none';
+            elements.sizeInfo.style.display = 'none';
+        }
+
+        function togglePlayPause() {
+            if (!state.lottieAnimation) return;
+
+            if (state.isPlaying) {
+                state.lottieAnimation.pause();
+            } else {
+                state.lottieAnimation.play();
+            }
+            state.isPlaying = !state.isPlaying;
+            updatePlayPauseButton();
+        }
+
+        function stopAnimation() {
+            if (!state.lottieAnimation) return;
+            state.lottieAnimation.stop();
+            state.isPlaying = false;
+            updatePlayPauseButton();
+        }
+
+        function updatePlayPauseButton() {
+            elements.playPauseBtn.innerHTML = state.isPlaying
+                ? '❚❚ Pause'
+                : '▶ Play';
+        }
+
+        // Generate Lottie JSON
+        async function generateLottieJSON(sequence, optimize = false, progressBase = 0, progressRange = 80) {
+            const frameRate = parseInt(elements.frameRate.value) || 30;
+            const originalFps = parseInt(elements.originalFps.value) || 30;
+
+            // Aggressive compression settings
+            const aggressiveMode = elements.aggressiveCompression.checked;
+            const skipSimilar = aggressiveMode && elements.skipSimilarFrames.checked;
+            const similarityThreshold = parseInt(elements.similarityThreshold.value) || 3;
+            const shouldCrop = aggressiveMode && elements.cropTransparent.checked;
+
+            // Output dimensions: user-specified or original source size
+            let outputWidth = parseInt(elements.outputWidth.value) || sequence.width;
+            let outputHeight = parseInt(elements.outputHeight.value) || sequence.height;
+
+            // Calculate which frames to use based on FPS resampling
+            const totalSourceFrames = sequence.frames.length;
+            const frameIndices = calculateFrameIndices(totalSourceFrames, originalFps, frameRate);
+            let framesToUse = frameIndices.map(i => sequence.frames[i]);
+
+            // Calculate crop bounds if auto-crop is enabled (use first frame as reference)
+            let cropBounds = null;
+            if (optimize && shouldCrop) {
+                showProgress(progressBase, 'Calculating crop bounds...');
+                cropBounds = await calculateCropBounds(framesToUse);
+                if (cropBounds) {
+                    // If user specified output dimensions, scale crop proportionally
+                    const userSetWidth = parseInt(elements.outputWidth.value);
+                    const userSetHeight = parseInt(elements.outputHeight.value);
+                    if (userSetWidth || userSetHeight) {
+                        // User specified output size — scale crop to fit
+                        const cropAspect = cropBounds.width / cropBounds.height;
+                        if (userSetWidth && userSetHeight) {
+                            outputWidth = userSetWidth;
+                            outputHeight = userSetHeight;
+                        } else if (userSetWidth) {
+                            outputWidth = userSetWidth;
+                            outputHeight = Math.round(userSetWidth / cropAspect);
+                        } else {
+                            outputHeight = userSetHeight;
+                            outputWidth = Math.round(userSetHeight * cropAspect);
+                        }
+                    } else {
+                        // No user size — use crop bounds as-is
+                        outputWidth = cropBounds.width;
+                        outputHeight = cropBounds.height;
+                    }
+                }
+            }
+
+            // Skip similar frames if enabled
+            if (optimize && skipSimilar && framesToUse.length > 1) {
+                showProgress(progressBase + progressRange * 0.05, 'Analyzing frames for duplicates...');
+                framesToUse = await removeSimilarFrames(framesToUse, similarityThreshold);
+            }
+
+            // Process frames with deduplication
+            const assets = [];
+            const totalFrames = framesToUse.length;
+            const assetMap = new Map(); // dataUrl hash -> asset id (for dedup)
+            const frameToAsset = []; // maps frame index -> asset id
+
+            for (let i = 0; i < totalFrames; i++) {
+                let dataUrl = framesToUse[i].dataUrl;
+
+                // Optimize if enabled
+                if (optimize && elements.optimizeImages.checked) {
+                    showProgress(progressBase + progressRange * (0.1 + (i / totalFrames) * 0.9), `Optimizing frame ${i + 1}/${totalFrames}...`);
+                    if (i % 3 === 0) await yieldToUI();
+                    dataUrl = await optimizeImage(dataUrl, cropBounds);
+                }
+
+                // Deduplicate: if identical optimized data already exists, reuse that asset
+                const existingAssetId = assetMap.get(dataUrl);
+                if (existingAssetId !== undefined) {
+                    frameToAsset.push(existingAssetId);
+                } else {
+                    const assetId = `image_${assets.length}`;
+                    assets.push({
+                        id: assetId,
+                        w: outputWidth,
+                        h: outputHeight,
+                        u: '',
+                        p: dataUrl,
+                        e: 1
+                    });
+                    assetMap.set(dataUrl, assetId);
+                    frameToAsset.push(assetId);
+                }
+            }
+
+            const dedupSavings = totalFrames - assets.length;
+            if (dedupSavings > 0) {
+                console.log(`Asset dedup: ${dedupSavings} duplicate frames removed (${assets.length} unique of ${totalFrames})`);
+            }
+
+            // Create Lottie structure with deduplicated assets
+            const halfW = outputWidth / 2;
+            const halfH = outputHeight / 2;
+
+            const lottieData = {
+                v: '5.12.2',
+                fr: frameRate,
+                ip: 0,
+                op: totalFrames,
+                w: outputWidth,
+                h: outputHeight,
+                nm: elements.animationName.value || sequence.name,
+                ddd: 0,
+                assets: assets,
+                layers: totalFrames > 1
+                    ? framesToUse.map((frame, index) => ({
+                        ddd: 0,
+                        ind: index + 1,
+                        ty: 2,
+                        nm: `Frame ${index + 1}`,
+                        refId: frameToAsset[index],
+                        sr: 1,
+                        ks: {
+                            o: { a: 0, k: 100 },
+                            r: { a: 0, k: 0 },
+                            p: { a: 0, k: [halfW, halfH, 0] },
+                            a: { a: 0, k: [halfW, halfH, 0] },
+                            s: { a: 0, k: [100, 100, 100] }
+                        },
+                        ao: 0,
+                        ip: index,
+                        op: index + 1,
+                        st: 0,
+                        bm: 0
+                    }))
+                    : [{
+                        ddd: 0,
+                        ind: 1,
+                        ty: 2,
+                        nm: 'Image Sequence',
+                        refId: frameToAsset[0],
+                        sr: 1,
+                        ks: {
+                            o: { a: 0, k: 100 },
+                            r: { a: 0, k: 0 },
+                            p: { a: 0, k: [halfW, halfH, 0] },
+                            a: { a: 0, k: [halfW, halfH, 0] },
+                            s: { a: 0, k: [100, 100, 100] }
+                        },
+                        ao: 0,
+                        ip: 0,
+                        op: totalFrames,
+                        st: 0,
+                        bm: 0
+                    }]
+            };
+
+            return lottieData;
+        }
+
+        // Calculate unified crop bounds across all frames
+        async function calculateCropBounds(frames) {
+            let minX = Infinity, minY = Infinity, maxX = 0, maxY = 0;
+
+            // Sample some frames to find the union of content bounds
+            const sampleCount = Math.min(frames.length, 10);
+            const step = Math.floor(frames.length / sampleCount);
+
+            for (let i = 0; i < frames.length; i += step) {
+                const bounds = await getFrameContentBounds(frames[i].dataUrl);
+                if (bounds) {
+                    minX = Math.min(minX, bounds.x);
+                    minY = Math.min(minY, bounds.y);
+                    maxX = Math.max(maxX, bounds.x + bounds.width);
+                    maxY = Math.max(maxY, bounds.y + bounds.height);
+                }
+            }
+
+            if (minX === Infinity) return null;
+
+            return {
+                x: minX,
+                y: minY,
+                width: maxX - minX,
+                height: maxY - minY
+            };
+        }
+
+        // Get content bounds for a single frame
+        function getFrameContentBounds(dataUrl) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    const imageData = ctx.getImageData(0, 0, img.width, img.height);
+                    resolve(getContentBounds(imageData));
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        // Remove frames that are too similar to previous frame
+        async function removeSimilarFrames(frames, threshold) {
+            if (frames.length <= 1) return frames;
+
+            const result = [frames[0]]; // Always keep first frame
+
+            for (let i = 1; i < frames.length; i++) {
+                const isSimilar = await areFramesSimilar(
+                    result[result.length - 1].dataUrl,
+                    frames[i].dataUrl,
+                    threshold
+                );
+
+                if (!isSimilar) {
+                    result.push(frames[i]);
+                }
+            }
+
+            // Always keep last frame
+            if (result[result.length - 1] !== frames[frames.length - 1]) {
+                result.push(frames[frames.length - 1]);
+            }
+
+            return result;
+        }
+
+        async function optimizeImage(dataUrl, cropBounds = null) {
+            const format = elements.outputFormat.value;
+            const quality = parseInt(elements.imageQuality.value) / 100;
+            const targetWidth = parseInt(elements.outputWidth.value) || 0;
+            const targetHeight = parseInt(elements.outputHeight.value) || 0;
+            const reduceColors = elements.reduceColors.checked && format === 'png';
+            const colorCount = parseInt(elements.colorCount.value) || 256;
+
+            // Aggressive compression settings
+            const aggressiveMode = elements.aggressiveCompression.checked;
+            const paletteSize = parseInt(elements.paletteSize.value) || 64;
+            const posterizeLevel = parseInt(elements.posterizeLevel.value) || 0;
+            const shouldCrop = aggressiveMode && elements.cropTransparent.checked;
+
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    let { width, height } = img;
+                    let srcX = 0, srcY = 0, srcW = width, srcH = height;
+
+                    // Apply crop bounds if provided
+                    if (cropBounds && shouldCrop) {
+                        srcX = cropBounds.x;
+                        srcY = cropBounds.y;
+                        srcW = cropBounds.width;
+                        srcH = cropBounds.height;
+                        width = srcW;
+                        height = srcH;
+                    }
+
+                    // Apply output size if specified by user
+                    if (targetWidth || targetHeight) {
+                        const aspect = width / height;
+                        if (targetWidth && targetHeight) {
+                            width = targetWidth;
+                            height = targetHeight;
+                        } else if (targetWidth) {
+                            width = targetWidth;
+                            height = Math.round(targetWidth / aspect);
+                        } else {
+                            height = targetHeight;
+                            width = Math.round(targetHeight * aspect);
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+
+                    // Use better quality scaling
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+
+                    if (cropBounds && shouldCrop) {
+                        ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, width, height);
+                    } else {
+                        ctx.drawImage(img, 0, 0, width, height);
+                    }
+
+                    // Get image data for processing
+                    let imageData = ctx.getImageData(0, 0, width, height);
+
+                    // Apply posterization if enabled (aggressive mode)
+                    if (aggressiveMode && posterizeLevel > 0) {
+                        imageData = posterizeImage(imageData, posterizeLevel);
+                        ctx.putImageData(imageData, 0, 0);
+                    }
+
+                    // Apply color reduction
+                    if (aggressiveMode) {
+                        // In aggressive mode, always apply palette reduction
+                        imageData = quantizeColors(imageData, paletteSize);
+                        ctx.putImageData(imageData, 0, 0);
+                    } else if (reduceColors && format === 'png') {
+                        imageData = quantizeColors(imageData, colorCount);
+                        ctx.putImageData(imageData, 0, 0);
+                    }
+
+                    // Export in chosen format
+                    let mimeType, outputQuality;
+                    if (format === 'jpeg') {
+                        mimeType = 'image/jpeg';
+                        outputQuality = aggressiveMode ? Math.min(quality, 0.6) : quality;
+                        // Fill transparent areas with white for JPEG
+                        const tempCanvas = document.createElement('canvas');
+                        tempCanvas.width = width;
+                        tempCanvas.height = height;
+                        const tempCtx = tempCanvas.getContext('2d');
+                        tempCtx.fillStyle = '#FFFFFF';
+                        tempCtx.fillRect(0, 0, width, height);
+                        tempCtx.drawImage(canvas, 0, 0);
+                        resolve(tempCanvas.toDataURL(mimeType, outputQuality));
+                        return;
+                    } else if (format === 'webp') {
+                        mimeType = 'image/webp';
+                        outputQuality = aggressiveMode ? Math.min(quality, 0.6) : quality;
+                        resolve(canvas.toDataURL(mimeType, outputQuality));
+                        return;
+                    }
+
+                    // PNG or "auto" mode — try both PNG and WebP, pick smaller
+                    const pngDataUrl = canvas.toDataURL('image/png');
+
+                    // Check if browser supports WebP encoding
+                    const webpQuality = aggressiveMode ? Math.min(quality, 0.6) : Math.min(quality, 0.85);
+                    const webpDataUrl = canvas.toDataURL('image/webp', webpQuality);
+                    const webpWorks = webpDataUrl.startsWith('data:image/webp');
+
+                    if (webpWorks && webpDataUrl.length < pngDataUrl.length) {
+                        // WebP is smaller — use it
+                        resolve(webpDataUrl);
+                    } else {
+                        // PNG is smaller or WebP unsupported — use PNG
+                        resolve(pngDataUrl);
+                    }
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        // Posterize image - reduce color levels per channel
+        function posterizeImage(imageData, level) {
+            const data = imageData.data;
+            const levels = Math.max(2, 8 - level); // level 1 = 7 levels, level 6 = 2 levels
+            const step = 255 / (levels - 1);
+
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i + 3] > 0) { // Only process non-transparent pixels
+                    data[i] = Math.round(Math.round(data[i] / step) * step);     // R
+                    data[i + 1] = Math.round(Math.round(data[i + 1] / step) * step); // G
+                    data[i + 2] = Math.round(Math.round(data[i + 2] / step) * step); // B
+                }
+            }
+            return imageData;
+        }
+
+        // Calculate bounding box of non-transparent content
+        function getContentBounds(imageData) {
+            const { width, height, data } = imageData;
+            let minX = width, minY = height, maxX = 0, maxY = 0;
+            let hasContent = false;
+
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const i = (y * width + x) * 4;
+                    if (data[i + 3] > 10) { // Alpha threshold
+                        hasContent = true;
+                        minX = Math.min(minX, x);
+                        minY = Math.min(minY, y);
+                        maxX = Math.max(maxX, x);
+                        maxY = Math.max(maxY, y);
+                    }
+                }
+            }
+
+            if (!hasContent) {
+                return { x: 0, y: 0, width, height };
+            }
+
+            // Add small padding
+            const padding = 2;
+            minX = Math.max(0, minX - padding);
+            minY = Math.max(0, minY - padding);
+            maxX = Math.min(width - 1, maxX + padding);
+            maxY = Math.min(height - 1, maxY + padding);
+
+            return {
+                x: minX,
+                y: minY,
+                width: maxX - minX + 1,
+                height: maxY - minY + 1
+            };
+        }
+
+        // Compare two frames to check similarity
+        function areFramesSimilar(dataUrl1, dataUrl2, threshold) {
+            return new Promise((resolve) => {
+                const img1 = new Image();
+                const img2 = new Image();
+                let loaded = 0;
+
+                function checkSimilarity() {
+                    loaded++;
+                    if (loaded < 2) return;
+
+                    // Use a smaller sample for faster comparison
+                    const sampleSize = 100;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = sampleSize;
+                    canvas.height = sampleSize;
+                    const ctx = canvas.getContext('2d');
+
+                    // Draw and sample first image
+                    ctx.drawImage(img1, 0, 0, sampleSize, sampleSize);
+                    const data1 = ctx.getImageData(0, 0, sampleSize, sampleSize).data;
+
+                    // Draw and sample second image
+                    ctx.drawImage(img2, 0, 0, sampleSize, sampleSize);
+                    const data2 = ctx.getImageData(0, 0, sampleSize, sampleSize).data;
+
+                    // Calculate difference
+                    let totalDiff = 0;
+                    let pixels = 0;
+
+                    for (let i = 0; i < data1.length; i += 4) {
+                        // Only compare if both pixels have some opacity
+                        if (data1[i + 3] > 10 || data2[i + 3] > 10) {
+                            const rDiff = Math.abs(data1[i] - data2[i]);
+                            const gDiff = Math.abs(data1[i + 1] - data2[i + 1]);
+                            const bDiff = Math.abs(data1[i + 2] - data2[i + 2]);
+                            const aDiff = Math.abs(data1[i + 3] - data2[i + 3]);
+                            totalDiff += (rDiff + gDiff + bDiff + aDiff) / 4;
+                            pixels++;
+                        }
+                    }
+
+                    const avgDiff = pixels > 0 ? totalDiff / pixels : 0;
+                    const similarity = 100 - (avgDiff / 255 * 100);
+                    resolve(similarity >= (100 - threshold));
+                }
+
+                img1.onload = checkSimilarity;
+                img2.onload = checkSimilarity;
+                img1.src = dataUrl1;
+                img2.src = dataUrl2;
+            });
+        }
+
+        // Simple median-cut color quantization
+        function quantizeColors(imageData, maxColors) {
+            const data = imageData.data;
+            const pixels = [];
+
+            // Collect all pixels with alpha > 0
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i + 3] > 0) {
+                    pixels.push({
+                        r: data[i],
+                        g: data[i + 1],
+                        b: data[i + 2],
+                        a: data[i + 3]
+                    });
+                }
+            }
+
+            // Build palette using simple bucketing
+            const palette = buildPalette(pixels, maxColors);
+
+            // Map pixels to nearest palette color
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i + 3] > 0) {
+                    const nearest = findNearestColor(data[i], data[i + 1], data[i + 2], palette);
+                    data[i] = nearest.r;
+                    data[i + 1] = nearest.g;
+                    data[i + 2] = nearest.b;
+                }
+            }
+
+            return imageData;
+        }
+
+        function buildPalette(pixels, maxColors) {
+            if (pixels.length === 0) return [{ r: 0, g: 0, b: 0 }];
+
+            // Simple bucketing approach
+            const bucketSize = Math.ceil(256 / Math.cbrt(maxColors));
+            const buckets = new Map();
+
+            for (const pixel of pixels) {
+                const key = `${Math.floor(pixel.r / bucketSize)},${Math.floor(pixel.g / bucketSize)},${Math.floor(pixel.b / bucketSize)}`;
+                if (!buckets.has(key)) {
+                    buckets.set(key, { r: 0, g: 0, b: 0, count: 0 });
+                }
+                const bucket = buckets.get(key);
+                bucket.r += pixel.r;
+                bucket.g += pixel.g;
+                bucket.b += pixel.b;
+                bucket.count++;
+            }
+
+            const palette = [];
+            for (const bucket of buckets.values()) {
+                palette.push({
+                    r: Math.round(bucket.r / bucket.count),
+                    g: Math.round(bucket.g / bucket.count),
+                    b: Math.round(bucket.b / bucket.count)
+                });
+            }
+
+            return palette.slice(0, maxColors);
+        }
+
+        function findNearestColor(r, g, b, palette) {
+            let minDist = Infinity;
+            let nearest = palette[0];
+
+            for (const color of palette) {
+                const dist = (r - color.r) ** 2 + (g - color.g) ** 2 + (b - color.b) ** 2;
+                if (dist < minDist) {
+                    minDist = dist;
+                    nearest = color;
+                }
+            }
+
+            return nearest;
+        }
+
+        // Get the export filename (user-specified Animation Name, or fall back to sequence name)
+        function getExportName(seq) {
+            const customName = elements.animationName.value.trim();
+            return customName || seq.name;
+        }
+
+        // Export functions
+        async function exportAnimation(format) {
+            const isBatch = elements.batchExport.checked && state.sequences.length > 1;
+            const sequences = isBatch ? state.sequences : [state.sequences[state.activeSequenceIndex]];
+
+            showProgress(0, `Starting export...`);
+
+            try {
+                let totalExportSize = 0;
+
+                if (isBatch && elements.zipBatch.checked) {
+                    totalExportSize = await exportBatchAsZip(sequences, format);
+                } else {
+                    for (let i = 0; i < sequences.length; i++) {
+                        const seq = sequences[i];
+                        const exportName = getExportName(seq);
+
+                        // Phase 1: Generate Lottie JSON (0-85% of per-sequence range)
+                        const seqBase = (i / sequences.length) * 100;
+                        const seqRange = 100 / sequences.length;
+                        showProgress(seqBase, `Processing ${exportName}...`);
+                        await yieldToUI();
+
+                        const lottieData = await generateLottieJSON(seq, true, seqBase, seqRange * 0.85);
+
+                        // Phase 2: Save file (85-100% of per-sequence range)
+                        showProgress(seqBase + seqRange * 0.85, `Saving ${exportName}...`);
+                        await yieldToUI();
+
+                        if (format === 'json') {
+                            totalExportSize += await downloadJSON(lottieData, exportName);
+                        } else {
+                            totalExportSize += await downloadDotLottie(lottieData, exportName);
+                        }
+
+                        showProgress(seqBase + seqRange, `Saved ${exportName}`);
+                    }
+                }
+
+                // Show actual file size in completion message
+                const sizeStr = formatSize(totalExportSize);
+                showProgress(100, `Export complete! Actual size: ${sizeStr}`);
+                setTimeout(() => hideProgress(), 4000);
+
+            } catch (error) {
+                if (error.message === 'Save cancelled by user') {
+                    showProgress(0, 'Export cancelled');
+                    setTimeout(() => hideProgress(), 2000);
+                } else {
+                    console.error('Export error:', error);
+                    showProgress(0, `Error: ${error.message}`);
+                }
+            }
+        }
+
+        async function exportBatchAsZip(sequences, format) {
+            const zip = new JSZip();
+
+            for (let i = 0; i < sequences.length; i++) {
+                const seq = sequences[i];
+                const exportName = getExportName(seq);
+                const seqBase = (i / sequences.length) * 90;
+                const seqRange = 90 / sequences.length;
+                showProgress(seqBase, `Processing ${exportName}...`);
+                await yieldToUI();
+
+                const lottieData = await generateLottieJSON(seq, true, seqBase, seqRange * 0.9);
+
+                showProgress(seqBase + seqRange * 0.9, `Packaging ${exportName}...`);
+                await yieldToUI();
+
+                if (format === 'json') {
+                    zip.file(`${exportName}.json`, JSON.stringify(lottieData, null, 2));
+                } else {
+                    const lottieZip = new JSZip();
+                    lottieZip.file('animation.json', JSON.stringify(lottieData));
+                    const lottieBlob = await lottieZip.generateAsync({ type: 'blob' });
+                    zip.file(`${exportName}.lottie`, lottieBlob);
+                }
+            }
+
+            showProgress(90, 'Compressing ZIP archive...');
+            await yieldToUI();
+            const blob = await zip.generateAsync({ type: 'blob' });
+            showProgress(95, 'Saving ZIP...');
+            await yieldToUI();
+            await downloadBlob(blob, `lottie-animations.zip`);
+            return blob.size; // Return actual zip size
+        }
+
+        async function downloadJSON(data, name) {
+            let json;
+            if (elements.minifyJson.checked) {
+                // Round numbers and minify
+                const optimized = roundLottieNumbers(data);
+                json = JSON.stringify(optimized);
+            } else {
+                // Pretty print
+                json = JSON.stringify(data, null, 2);
+            }
+            const blob = new Blob([json], { type: 'application/json' });
+            await downloadBlob(blob, `${name}.json`);
+            return blob.size; // Return actual file size
+        }
+
+        // Smart number rounding — different precision for different Lottie fields
+        // Integer fields: ip, op, ind, ty, ddd, bm, st, sr, ao, fr, w, h, e
+        // 1 decimal: k (keyframe values for position, scale, etc.)
+        // 2 decimal: o (opacity), s (scale values)
+        const LOTTIE_INTEGER_KEYS = new Set(['ip', 'op', 'ind', 'ty', 'ddd', 'bm', 'st', 'sr', 'ao', 'fr', 'w', 'h', 'e', 'nm']);
+        const LOTTIE_2DP_KEYS = new Set(['o', 's']);
+
+        function roundLottieNumbers(obj, parentKey) {
+            if (typeof obj === 'number') {
+                // Integer if parent is an integer field
+                if (LOTTIE_INTEGER_KEYS.has(parentKey)) {
+                    return Math.round(obj);
+                }
+                // If it's already an integer, keep it
+                if (Number.isInteger(obj)) return obj;
+                // 2 decimal places for opacity/scale, 1 decimal for others
+                if (LOTTIE_2DP_KEYS.has(parentKey)) {
+                    return Math.round(obj * 100) / 100;
+                }
+                return Math.round(obj * 10) / 10;
+            }
+            if (typeof obj === 'string') return obj;
+            if (Array.isArray(obj)) {
+                return obj.map(item => roundLottieNumbers(item, parentKey));
+            }
+            if (obj && typeof obj === 'object') {
+                const result = {};
+                for (const key in obj) {
+                    result[key] = roundLottieNumbers(obj[key], key);
+                }
+                return result;
+            }
+            return obj;
+        }
+
+        async function downloadDotLottie(data, name) {
+            const zip = new JSZip();
+            const shouldMinify = elements.minifyJson.checked;
+
+            // Always extract images as binary files in dotLottie
+            // Binary assets + DEFLATE compression is dramatically smaller than base64 in JSON
+            const extractedAssets = [];
+
+            for (let i = 0; i < data.assets.length; i++) {
+                const asset = data.assets[i];
+                if (asset.p && asset.p.startsWith('data:')) {
+                    // Detect actual format from data URI mime type
+                    const mimeMatch = asset.p.match(/^data:image\/(\w+)/);
+                    const detectedFormat = mimeMatch ? mimeMatch[1] : 'png';
+                    const extension = detectedFormat === 'jpeg' ? 'jpg' : detectedFormat;
+
+                    // Extract base64 data and save as separate binary file
+                    const base64Data = asset.p.split(',')[1];
+                    const binaryData = atob(base64Data);
+                    const bytes = new Uint8Array(binaryData.length);
+                    for (let j = 0; j < binaryData.length; j++) {
+                        bytes[j] = binaryData.charCodeAt(j);
+                    }
+
+                    const imageName = `img_${i}.${extension}`;
+                    zip.file(`images/${imageName}`, bytes);
+
+                    // Update asset to reference external file
+                    extractedAssets.push({
+                        id: asset.id,
+                        w: asset.w,
+                        h: asset.h,
+                        u: 'images/',
+                        p: imageName,
+                        e: 0  // 0 = external file, 1 = embedded
+                    });
+                } else {
+                    extractedAssets.push(asset);
+                }
+            }
+
+            // Create optimized Lottie data with external assets
+            const finalData = {
+                ...data,
+                assets: extractedAssets
+            };
+
+            // Apply minification if enabled
+            let jsonString;
+            if (shouldMinify) {
+                jsonString = minifyLottieJSON(finalData);
+            } else {
+                jsonString = JSON.stringify(finalData, null, 2);
+            }
+
+            // Create manifest
+            const manifest = {
+                animations: [{
+                    id: name,
+                    speed: 1,
+                    themeColor: '#ffffff',
+                    loop: elements.loopAnimation.checked
+                }],
+                version: '1.0',
+                generator: 'LottieKit'
+            };
+
+            zip.file('manifest.json', JSON.stringify(manifest));
+            zip.file('animations/' + name + '.json', jsonString);
+
+            const blob = await zip.generateAsync({
+                type: 'blob',
+                compression: 'DEFLATE',
+                compressionOptions: { level: 9 }
+            });
+
+            await downloadBlob(blob, `${name}.lottie`);
+            return blob.size; // Return actual file size
+        }
+
+        // ==========================================
+        // PNG Sequence Export (with transparency)
+        // ==========================================
+        async function exportPngSequence() {
+            const isBatch = elements.batchExport.checked && state.sequences.length > 1;
+            const sequences = isBatch ? state.sequences : [state.sequences[state.activeSequenceIndex]];
+
+            showProgress(0, 'Preparing PNG sequence...');
+
+            try {
+                const zip = new JSZip();
+
+                for (let s = 0; s < sequences.length; s++) {
+                    const seq = sequences[s];
+                    const exportName = getExportName(seq);
+                    const folderName = sequences.length > 1 ? `${exportName}/` : '';
+
+                    // Get frames after resampling
+                    const outputFps = parseInt(elements.frameRate.value) || 30;
+                    const originalFps = parseInt(elements.originalFps.value) || 30;
+                    const frameIndices = calculateFrameIndices(seq.frames.length, originalFps, outputFps);
+                    let framesToUse = frameIndices.map(i => seq.frames[i]);
+
+                    // Aggressive compression: skip similar frames
+                    const aggressiveMode = elements.aggressiveCompression.checked;
+                    const skipSimilar = aggressiveMode && elements.skipSimilarFrames.checked;
+                    const similarityThreshold = parseInt(elements.similarityThreshold.value) || 3;
+                    if (skipSimilar && framesToUse.length > 1) {
+                        framesToUse = await removeSimilarFrames(framesToUse, similarityThreshold);
+                    }
+
+                    const shouldCrop = aggressiveMode && elements.cropTransparent.checked;
+                    let cropBounds = null;
+                    if (shouldCrop) {
+                        cropBounds = await calculateCropBounds(framesToUse);
+                    }
+
+                    const targetWidth = parseInt(elements.outputWidth.value) || 0;
+                    const targetHeight = parseInt(elements.outputHeight.value) || 0;
+
+                    const totalAcrossAll = sequences.reduce((sum, sq) => sum + sq.frames.length, 0);
+                    let processedSoFar = sequences.slice(0, s).reduce((sum, sq) => sum + sq.frames.length, 0);
+
+                    for (let i = 0; i < framesToUse.length; i++) {
+                        const progress = ((processedSoFar + i) / totalAcrossAll) * 85;
+                        showProgress(progress, `Exporting frame ${i + 1}/${framesToUse.length}${sequences.length > 1 ? ` (${exportName})` : ''}...`);
+                        if (i % 3 === 0) await yieldToUI();
+
+                        const pngBlob = await frameToPngBlob(framesToUse[i].dataUrl, targetWidth, targetHeight, cropBounds, shouldCrop);
+                        const paddedNum = String(i + 1).padStart(3, '0');
+                        zip.file(`${folderName}${exportName}_${paddedNum}.png`, pngBlob);
+                    }
+                }
+
+                showProgress(85, 'Compressing ZIP...');
+                await yieldToUI();
+                const blob = await zip.generateAsync({ type: 'blob' });
+                showProgress(92, 'Saving file...');
+                await yieldToUI();
+                const seqName = sequences.length === 1 ? getExportName(sequences[0]) : 'png-sequences';
+                await downloadBlob(blob, `${seqName}-png-sequence.zip`);
+
+                const sizeStr = formatSize(blob.size);
+                showProgress(100, `PNG sequence exported! Size: ${sizeStr}`);
+                setTimeout(() => hideProgress(), 4000);
+
+            } catch (error) {
+                if (error.message === 'Save cancelled by user') {
+                    showProgress(0, 'Export cancelled');
+                    setTimeout(() => hideProgress(), 2000);
+                } else {
+                    console.error('PNG sequence export error:', error);
+                    showProgress(0, `Error: ${error.message}`);
+                }
+            }
+        }
+
+        // Convert a frame dataUrl to a PNG blob with transparency preserved
+        function frameToPngBlob(dataUrl, targetWidth, targetHeight, cropBounds, shouldCrop) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    let { width, height } = img;
+                    let srcX = 0, srcY = 0, srcW = width, srcH = height;
+
+                    if (cropBounds && shouldCrop) {
+                        srcX = cropBounds.x;
+                        srcY = cropBounds.y;
+                        srcW = cropBounds.width;
+                        srcH = cropBounds.height;
+                        width = srcW;
+                        height = srcH;
+                    }
+
+                    // Apply output size if specified
+                    if (targetWidth || targetHeight) {
+                        const aspect = width / height;
+                        if (targetWidth && targetHeight) {
+                            width = targetWidth;
+                            height = targetHeight;
+                        } else if (targetWidth) {
+                            width = targetWidth;
+                            height = Math.round(targetWidth / aspect);
+                        } else {
+                            height = targetHeight;
+                            width = Math.round(targetHeight * aspect);
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+
+                    // Clear canvas for transparency
+                    ctx.clearRect(0, 0, width, height);
+
+                    if (cropBounds && shouldCrop) {
+                        ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, width, height);
+                    } else {
+                        ctx.drawImage(img, 0, 0, width, height);
+                    }
+
+                    canvas.toBlob((blob) => resolve(blob), 'image/png');
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        // ==========================================
+        // WebM Video Export (with transparency / VP9)
+        // ==========================================
+        async function exportWebmVideo() {
+            const isBatch = elements.batchExport.checked && state.sequences.length > 1;
+            const sequences = isBatch ? state.sequences : [state.sequences[state.activeSequenceIndex]];
+
+            showProgress(0, 'Preparing WebM video with transparency...');
+
+            try {
+                for (let s = 0; s < sequences.length; s++) {
+                    const seq = sequences[s];
+                    const exportName = getExportName(seq);
+
+                    // Get frames after resampling
+                    const outputFps = parseInt(elements.frameRate.value) || 30;
+                    const originalFps = parseInt(elements.originalFps.value) || 30;
+                    const frameIndices = calculateFrameIndices(seq.frames.length, originalFps, outputFps);
+                    let framesToUse = frameIndices.map(i => seq.frames[i]);
+
+                    // Aggressive compression: skip similar frames
+                    const aggressiveMode = elements.aggressiveCompression.checked;
+                    const skipSimilar = aggressiveMode && elements.skipSimilarFrames.checked;
+                    const similarityThreshold = parseInt(elements.similarityThreshold.value) || 3;
+                    if (skipSimilar && framesToUse.length > 1) {
+                        framesToUse = await removeSimilarFrames(framesToUse, similarityThreshold);
+                    }
+
+                    const shouldCrop = aggressiveMode && elements.cropTransparent.checked;
+                    let cropBounds = null;
+                    if (shouldCrop) {
+                        cropBounds = await calculateCropBounds(framesToUse);
+                    }
+
+                    const targetWidth = parseInt(elements.outputWidth.value) || 0;
+                    const targetHeight = parseInt(elements.outputHeight.value) || 0;
+
+                    // Determine output dimensions from first frame
+                    const firstDims = await getFrameDimensions(framesToUse[0].dataUrl, targetWidth, targetHeight, cropBounds, shouldCrop);
+
+                    // Create offscreen canvas for rendering frames
+                    const canvas = document.createElement('canvas');
+                    canvas.width = firstDims.width;
+                    canvas.height = firstDims.height;
+                    const ctx = canvas.getContext('2d');
+
+                    // Set up MediaRecorder with VP9 for alpha/transparency support
+                    const stream = canvas.captureStream(0); // 0 = manual frame capture
+                    const mimeType = getSupportedWebmMimeType();
+
+                    if (!mimeType) {
+                        throw new Error('Your browser does not support WebM video recording. Please use Chrome or Edge.');
+                    }
+
+                    const quality = parseInt(elements.imageQuality.value) / 100;
+                    const videoBitsPerSecond = Math.max(1000000, Math.round(firstDims.width * firstDims.height * outputFps * quality * 0.5));
+
+                    const recorder = new MediaRecorder(stream, {
+                        mimeType: mimeType,
+                        videoBitsPerSecond: videoBitsPerSecond
+                    });
+
+                    const chunks = [];
+                    recorder.ondataavailable = (e) => {
+                        if (e.data.size > 0) chunks.push(e.data);
+                    };
+
+                    const recordingDone = new Promise((resolve) => {
+                        recorder.onstop = () => resolve();
+                    });
+
+                    recorder.start();
+
+                    // Draw each frame to canvas and capture
+                    const frameDurationMs = 1000 / outputFps;
+
+                    for (let i = 0; i < framesToUse.length; i++) {
+                        const progress = ((s * framesToUse.length + i) / (sequences.length * framesToUse.length)) * 90;
+                        showProgress(progress, `Encoding frame ${i + 1}/${framesToUse.length}...`);
+                        if (i % 5 === 0) await yieldToUI();
+
+                        await drawFrameToCanvas(ctx, framesToUse[i].dataUrl, firstDims, cropBounds, shouldCrop);
+
+                        // Request a frame from the stream
+                        const track = stream.getVideoTracks()[0];
+                        if (track.requestFrame) {
+                            track.requestFrame();
+                        }
+
+                        // Wait for the frame duration
+                        await new Promise(r => setTimeout(r, frameDurationMs));
+                    }
+
+                    showProgress(90, 'Finalizing video...');
+                    recorder.stop();
+                    await recordingDone;
+
+                    const videoBlob = new Blob(chunks, { type: mimeType });
+                    showProgress(95, 'Saving file...');
+                    await downloadBlob(videoBlob, `${exportName}.webm`);
+
+                    const sizeStr = formatSize(videoBlob.size);
+                    showProgress(100, `WebM video exported! Size: ${sizeStr}`);
+                }
+
+                setTimeout(() => hideProgress(), 4000);
+
+            } catch (error) {
+                if (error.message === 'Save cancelled by user') {
+                    showProgress(0, 'Export cancelled');
+                    setTimeout(() => hideProgress(), 2000);
+                } else {
+                    console.error('WebM export error:', error);
+                    showProgress(0, `Error: ${error.message}`);
+                }
+            }
+        }
+
+        function getSupportedWebmMimeType() {
+            // Prefer VP9 with alpha for transparency support
+            const types = [
+                'video/webm;codecs=vp9',
+                'video/webm;codecs=vp8',
+                'video/webm'
+            ];
+            for (const type of types) {
+                if (MediaRecorder.isTypeSupported(type)) {
+                    return type;
+                }
+            }
+            return null;
+        }
+
+        function getFrameDimensions(dataUrl, targetWidth, targetHeight, cropBounds, shouldCrop) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    let { width, height } = img;
+                    if (cropBounds && shouldCrop) {
+                        width = cropBounds.width;
+                        height = cropBounds.height;
+                    }
+                    // Apply output size if specified
+                    if (targetWidth || targetHeight) {
+                        const aspect = width / height;
+                        if (targetWidth && targetHeight) {
+                            width = targetWidth;
+                            height = targetHeight;
+                        } else if (targetWidth) {
+                            width = targetWidth;
+                            height = Math.round(targetWidth / aspect);
+                        } else {
+                            height = targetHeight;
+                            width = Math.round(targetHeight * aspect);
+                        }
+                    }
+                    // MediaRecorder needs even dimensions
+                    width = width % 2 === 0 ? width : width + 1;
+                    height = height % 2 === 0 ? height : height + 1;
+                    resolve({ width, height });
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        function drawFrameToCanvas(ctx, dataUrl, dims, cropBounds, shouldCrop) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    ctx.clearRect(0, 0, dims.width, dims.height);
+                    let srcX = 0, srcY = 0, srcW = img.width, srcH = img.height;
+                    if (cropBounds && shouldCrop) {
+                        srcX = cropBounds.x;
+                        srcY = cropBounds.y;
+                        srcW = cropBounds.width;
+                        srcH = cropBounds.height;
+                    }
+                    ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, dims.width, dims.height);
+                    resolve();
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        // Minify Lottie JSON for smaller file size
+        function minifyLottieJSON(data) {
+            // Use the smart rounding function for context-aware precision
+            const rounded = roundLottieNumbers(data);
+            // Return minified JSON (no whitespace)
+            return JSON.stringify(rounded);
+        }
+
+        async function downloadBlob(blob, filename) {
+            // Try to use File System Access API for "Save As" dialog
+            if ('showSaveFilePicker' in window) {
+                try {
+                    // Determine file type for the picker
+                    const extension = filename.split('.').pop().toLowerCase();
+                    let fileType = {};
+
+                    if (extension === 'json') {
+                        fileType = {
+                            description: 'Lottie JSON',
+                            accept: { 'application/json': ['.json'] }
+                        };
+                    } else if (extension === 'lottie') {
+                        fileType = {
+                            description: 'dotLottie Animation',
+                            accept: { 'application/zip': ['.lottie'] }
+                        };
+                    } else if (extension === 'zip') {
+                        fileType = {
+                            description: 'ZIP Archive',
+                            accept: { 'application/zip': ['.zip'] }
+                        };
+                    } else if (extension === 'webm') {
+                        fileType = {
+                            description: 'WebM Video',
+                            accept: { 'video/webm': ['.webm'] }
+                        };
+                    }
+
+                    const handle = await window.showSaveFilePicker({
+                        suggestedName: filename,
+                        types: [fileType]
+                    });
+
+                    const writable = await handle.createWritable();
+                    await writable.write(blob);
+                    await writable.close();
+                    return; // Success with Save As dialog
+                } catch (err) {
+                    // User cancelled or API not fully supported, fall back to download
+                    if (err.name === 'AbortError') {
+                        throw new Error('Save cancelled by user');
+                    }
+                    console.log('Save dialog failed, falling back to download:', err);
+                }
+            }
+
+            // Fallback: traditional download
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function showProgress(percent, message) {
+            elements.progressBar.classList.add('active');
+            elements.progressFill.style.width = Math.min(100, Math.max(0, percent)) + '%';
+            elements.statusMessage.textContent = message;
+        }
+
+        // Yield to browser so the progress bar actually repaints
+        function yieldToUI() {
+            return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }
+
+        function hideProgress() {
+            elements.progressBar.classList.remove('active');
+            elements.progressFill.style.width = '0%';
+            elements.statusMessage.textContent = '';
+        }
+
+        // Utility functions
+        function toggleCollapsible(header) {
+            header.parentElement.classList.toggle('open');
+        }
+
+        function handleSizeChange() {
+            if (!elements.maintainAspect.checked) return;
+
+            const seq = state.sequences[state.activeSequenceIndex];
+            if (!seq) return;
+
+            const aspectRatio = seq.width / seq.height;
+            const changedWidth = document.activeElement === elements.outputWidth;
+
+            if (changedWidth && elements.outputWidth.value) {
+                elements.outputHeight.value = Math.round(elements.outputWidth.value / aspectRatio);
+            } else if (elements.outputHeight.value) {
+                elements.outputWidth.value = Math.round(elements.outputHeight.value * aspectRatio);
+            }
+        }
+
+        // ==========================================
+        // VIDEO + CHROMA KEY FUNCTIONS
+        // ==========================================
+
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.tab === tabName);
+            });
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.toggle('active', content.id === `tab-${tabName}`);
+            });
+        }
+
+        function showVideoEditor() {
+            // Show video editor section
+            document.getElementById('tab-video').style.display = 'block';
+            document.getElementById('videoImportedBanner').style.display = 'block';
+        }
+
+        function clearVideoImport() {
+            // Hide video editor and banner
+            document.getElementById('tab-video').style.display = 'none';
+            document.getElementById('videoImportedBanner').style.display = 'none';
+            document.getElementById('videoFileName').textContent = 'Video loaded';
+
+            // Reset video state
+            const video = document.getElementById('sourceVideo');
+            video.pause();
+            video.src = '';
+            state.videoLoaded = false;
+            elements.videoEditor.style.display = 'none';
+        }
+
+        function handleVideoDrop(e) {
+            e.preventDefault();
+            elements.videoDropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('video/')) {
+                loadVideo(files[0]);
+            }
+        }
+
+        function handleVideoSelect(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('video/')) {
+                loadVideo(file);
+            }
+            e.target.value = '';
+        }
+
+        function loadVideo(file) {
+            const url = URL.createObjectURL(file);
+            elements.sourceVideo.src = url;
+            elements.sourceVideo.load();
+            // Update the video filename banner
+            document.getElementById('videoFileName').textContent = '▶ ' + file.name;
+        }
+
+        function handleVideoLoaded() {
+            state.videoLoaded = true;
+            state.videoDuration = elements.sourceVideo.duration;
+            state.videoWidth = elements.sourceVideo.videoWidth;
+            state.videoHeight = elements.sourceVideo.videoHeight;
+
+            // Setup canvas - internal resolution matches video
+            elements.chromaCanvas.width = state.videoWidth;
+            elements.chromaCanvas.height = state.videoHeight;
+
+            // Match canvas display size to video element for consistent aspect ratio
+            updateCanvasDisplaySize();
+
+            // Update UI
+            elements.videoEditor.style.display = 'block';
+            elements.videoDropZone.style.display = 'none';
+            elements.totalTime.textContent = formatVideoTime(state.videoDuration);
+            elements.trimEnd.value = state.videoDuration.toFixed(1);
+            elements.trimEnd.max = state.videoDuration;
+            elements.trimStart.max = state.videoDuration;
+
+            updateExtractInfo();
+            updateChromaPreview();
+        }
+
+        function updateCanvasDisplaySize() {
+            if (!state.videoLoaded) return;
+
+            // Calculate display size based on container and video aspect ratio
+            const container = elements.sourceVideo.parentElement;
+            const containerWidth = container.clientWidth - 48; // Account for padding
+            const maxHeight = 350;
+            const aspectRatio = state.videoWidth / state.videoHeight;
+
+            let displayWidth, displayHeight;
+
+            // Calculate size that fits within container while maintaining aspect ratio
+            displayWidth = Math.min(containerWidth, state.videoWidth);
+            displayHeight = displayWidth / aspectRatio;
+
+            if (displayHeight > maxHeight) {
+                displayHeight = maxHeight;
+                displayWidth = maxHeight * aspectRatio;
+            }
+
+            // Apply the calculated display size to canvas
+            elements.chromaCanvas.style.width = displayWidth + 'px';
+            elements.chromaCanvas.style.height = displayHeight + 'px';
+        }
+
+        function handleVideoTimeUpdate() {
+            if (!state.videoLoaded) return;
+            const progress = (elements.sourceVideo.currentTime / state.videoDuration) * 100;
+            elements.videoTimeline.value = progress;
+            elements.currentTime.textContent = formatVideoTime(elements.sourceVideo.currentTime);
+        }
+
+        function handleTimelineChange() {
+            const time = (elements.videoTimeline.value / 100) * state.videoDuration;
+            elements.sourceVideo.currentTime = time;
+            updateChromaPreview();
+        }
+
+        function toggleVideoPlayPause() {
+            if (elements.sourceVideo.paused) {
+                elements.sourceVideo.play();
+            } else {
+                elements.sourceVideo.pause();
+            }
+        }
+
+        function stepVideo(direction) {
+            const fps = parseInt(elements.extractFps.value) || 30;
+            const step = direction / fps;
+            elements.sourceVideo.currentTime = Math.max(0, Math.min(
+                state.videoDuration,
+                elements.sourceVideo.currentTime + step
+            ));
+            updateChromaPreview();
+        }
+
+        function formatVideoTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = (seconds % 60).toFixed(2);
+            return `${mins}:${secs.padStart(5, '0')}`;
+        }
+
+        // Chroma preview animation loop
+        let chromaAnimationId = null;
+
+        function startChromaPreview() {
+            if (state.previewMode === 'original') return;
+
+            function animate() {
+                if (!state.isVideoPlaying) return;
+                updateChromaPreview();
+                chromaAnimationId = requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        function stopChromaPreview() {
+            if (chromaAnimationId) {
+                cancelAnimationFrame(chromaAnimationId);
+                chromaAnimationId = null;
+            }
+        }
+
+        function setPreviewMode(mode) {
+            state.previewMode = mode;
+            document.querySelectorAll('.preview-mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+
+            if (mode === 'original') {
+                elements.sourceVideo.style.display = 'block';
+                elements.chromaCanvas.style.display = 'none';
+                stopChromaPreview();
+            } else {
+                elements.sourceVideo.style.display = 'none';
+                elements.chromaCanvas.style.display = 'block';
+                // Update canvas size to match what video would be, then render
+                updateCanvasDisplaySize();
+                setTimeout(() => updateChromaPreview(), 50);
+            }
+        }
+
+        function updateChromaPreview() {
+            if (!state.videoLoaded || state.previewMode === 'original') return;
+
+            const ctx = elements.chromaCanvas.getContext('2d');
+            ctx.drawImage(elements.sourceVideo, 0, 0, state.videoWidth, state.videoHeight);
+
+            const imageData = ctx.getImageData(0, 0, state.videoWidth, state.videoHeight);
+
+            if (state.previewMode === 'split') {
+                // Apply chroma key only to right half
+                applyChromaKey(imageData, state.videoWidth / 2, 0, state.videoWidth, state.videoHeight);
+                // Draw split line
+                ctx.putImageData(imageData, 0, 0);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(state.videoWidth / 2, 0);
+                ctx.lineTo(state.videoWidth / 2, state.videoHeight);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            } else {
+                applyChromaKey(imageData, 0, 0, state.videoWidth, state.videoHeight);
+                ctx.putImageData(imageData, 0, 0);
+            }
+
+            // Draw checkerboard background for transparency
+            drawTransparencyBackground(ctx, imageData);
+        }
+
+        function applyChromaKey(imageData, startX, startY, endX, endY) {
+            const data = imageData.data;
+            const { color, tolerance, softness, spill } = state.chromaSettings;
+            const width = imageData.width;
+
+            const tolSq = tolerance * tolerance * 3; // Squared tolerance for RGB distance
+            const softRange = softness * 10;
+
+            for (let y = startY; y < endY; y++) {
+                for (let x = startX; x < endX; x++) {
+                    const i = (y * width + x) * 4;
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+
+                    // Calculate color distance from key color
+                    const dr = r - color.r;
+                    const dg = g - color.g;
+                    const db = b - color.b;
+                    const distSq = dr * dr + dg * dg + db * db;
+
+                    if (distSq < tolSq) {
+                        // Fully transparent
+                        data[i + 3] = 0;
+                    } else if (softRange > 0 && distSq < tolSq + softRange * softRange) {
+                        // Soft edge - partial transparency
+                        const dist = Math.sqrt(distSq);
+                        const tolDist = Math.sqrt(tolSq);
+                        const alpha = Math.min(255, ((dist - tolDist) / softRange) * 255);
+                        data[i + 3] = Math.round(alpha);
+
+                        // Apply spill suppression
+                        if (spill > 0 && data[i + 3] > 0) {
+                            applySpillSuppression(data, i, color, spill / 100);
+                        }
+                    } else if (spill > 0) {
+                        // Apply spill suppression to non-transparent pixels
+                        applySpillSuppression(data, i, color, spill / 100);
+                    }
+                }
+            }
+        }
+
+        function applySpillSuppression(data, i, keyColor, strength) {
+            // Simple spill suppression - reduce the key color component
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+
+            // Determine which channel is the key (e.g., green for green screen)
+            const maxKey = Math.max(keyColor.r, keyColor.g, keyColor.b);
+
+            if (keyColor.g === maxKey) {
+                // Green screen - reduce green spill
+                const spillAmount = Math.max(0, g - Math.max(r, b));
+                data[i + 1] = g - spillAmount * strength;
+            } else if (keyColor.b === maxKey) {
+                // Blue screen - reduce blue spill
+                const spillAmount = Math.max(0, b - Math.max(r, g));
+                data[i + 2] = b - spillAmount * strength;
+            } else if (keyColor.r === maxKey) {
+                // Red screen - reduce red spill
+                const spillAmount = Math.max(0, r - Math.max(g, b));
+                data[i] = r - spillAmount * strength;
+            }
+        }
+
+        function drawTransparencyBackground(ctx, imageData) {
+            // Create a pattern canvas for checkerboard
+            const patternCanvas = document.createElement('canvas');
+            const patternSize = 16;
+            patternCanvas.width = patternSize * 2;
+            patternCanvas.height = patternSize * 2;
+            const pCtx = patternCanvas.getContext('2d');
+
+            pCtx.fillStyle = '#333';
+            pCtx.fillRect(0, 0, patternSize, patternSize);
+            pCtx.fillRect(patternSize, patternSize, patternSize, patternSize);
+            pCtx.fillStyle = '#444';
+            pCtx.fillRect(patternSize, 0, patternSize, patternSize);
+            pCtx.fillRect(0, patternSize, patternSize, patternSize);
+
+            // Create background with checkerboard
+            const bgCanvas = document.createElement('canvas');
+            bgCanvas.width = state.videoWidth;
+            bgCanvas.height = state.videoHeight;
+            const bgCtx = bgCanvas.getContext('2d');
+
+            const pattern = bgCtx.createPattern(patternCanvas, 'repeat');
+            bgCtx.fillStyle = pattern;
+            bgCtx.fillRect(0, 0, state.videoWidth, state.videoHeight);
+
+            // Draw the keyed image on top
+            bgCtx.putImageData(imageData, 0, 0);
+
+            // Copy back to main canvas
+            ctx.drawImage(bgCanvas, 0, 0);
+        }
+
+        function toggleEyedropper() {
+            state.eyedropperActive = !state.eyedropperActive;
+            elements.eyedropperBtn.classList.toggle('active', state.eyedropperActive);
+            elements.chromaCanvas.style.cursor = state.eyedropperActive ? 'crosshair' : 'default';
+
+            // Switch to keyed mode to show canvas
+            if (state.eyedropperActive && state.previewMode === 'original') {
+                setPreviewMode('keyed');
+            }
+        }
+
+        function handleCanvasClick(e) {
+            if (!state.eyedropperActive) return;
+
+            const rect = elements.chromaCanvas.getBoundingClientRect();
+            const scaleX = state.videoWidth / rect.width;
+            const scaleY = state.videoHeight / rect.height;
+            const x = Math.floor((e.clientX - rect.left) * scaleX);
+            const y = Math.floor((e.clientY - rect.top) * scaleY);
+
+            // Get color from original video frame
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = state.videoWidth;
+            tempCanvas.height = state.videoHeight;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.drawImage(elements.sourceVideo, 0, 0);
+
+            const pixel = tempCtx.getImageData(x, y, 1, 1).data;
+            const color = { r: pixel[0], g: pixel[1], b: pixel[2] };
+            const hex = rgbToHex(color.r, color.g, color.b);
+
+            // Update UI
+            state.chromaSettings.color = color;
+            elements.chromaColor.value = hex;
+            elements.chromaColorCode.textContent = hex.toUpperCase();
+            elements.chromaColor.parentElement.style.background = hex;
+
+            // Deactivate eyedropper
+            toggleEyedropper();
+            updateChromaPreview();
+        }
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : { r: 0, g: 255, b: 0 };
+        }
+
+        function rgbToHex(r, g, b) {
+            return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+        }
+
+        function updateExtractInfo() {
+            if (!state.videoLoaded) return;
+
+            const fps = parseInt(elements.extractFps.value) || 30;
+            let duration = state.videoDuration;
+
+            if (elements.trimVideo.checked) {
+                const start = parseFloat(elements.trimStart.value) || 0;
+                const end = parseFloat(elements.trimEnd.value) || state.videoDuration;
+                duration = Math.max(0, end - start);
+            }
+
+            const frameCount = Math.ceil(duration * fps);
+            const estSize = frameCount * (state.videoWidth * state.videoHeight * 4 / 1024 / 1024 * 0.3); // Rough PNG estimate
+
+            elements.extractInfo.textContent = `~${frameCount} frames (${duration.toFixed(2)}s at ${fps}fps), Est. ~${estSize.toFixed(1)}MB`;
+        }
+
+        async function extractFramesWithChromaKey() {
+            if (!state.videoLoaded) return;
+
+            const fps = parseInt(elements.extractFps.value) || 30;
+            const frameInterval = 1 / fps;
+
+            let startTime = 0;
+            let endTime = state.videoDuration;
+
+            if (elements.trimVideo.checked) {
+                startTime = parseFloat(elements.trimStart.value) || 0;
+                endTime = parseFloat(elements.trimEnd.value) || state.videoDuration;
+            }
+
+            const totalFrames = Math.ceil((endTime - startTime) * fps);
+            const frames = [];
+
+            // Show progress UI
+            elements.extractionInfo.style.display = 'block';
+            elements.extractFramesBtn.disabled = true;
+
+            // Pause video if playing
+            elements.sourceVideo.pause();
+
+            // Create offscreen canvas for extraction
+            const extractCanvas = document.createElement('canvas');
+            extractCanvas.width = state.videoWidth;
+            extractCanvas.height = state.videoHeight;
+            const extractCtx = extractCanvas.getContext('2d');
+
+            for (let i = 0; i < totalFrames; i++) {
+                const currentTime = startTime + (i * frameInterval);
+
+                // Seek to frame
+                elements.sourceVideo.currentTime = currentTime;
+                await new Promise(resolve => {
+                    elements.sourceVideo.onseeked = resolve;
+                });
+
+                // Draw frame
+                extractCtx.drawImage(elements.sourceVideo, 0, 0, state.videoWidth, state.videoHeight);
+
+                // Apply chroma key
+                const imageData = extractCtx.getImageData(0, 0, state.videoWidth, state.videoHeight);
+                applyChromaKey(imageData, 0, 0, state.videoWidth, state.videoHeight);
+                extractCtx.putImageData(imageData, 0, 0);
+
+                // Convert to data URL
+                const dataUrl = extractCanvas.toDataURL('image/png');
+                const base64Length = dataUrl.split(',')[1].length;
+                const sizeInBytes = (base64Length * 3) / 4;
+
+                frames.push({
+                    name: `frame_${String(i + 1).padStart(5, '0')}.png`,
+                    dataUrl: dataUrl,
+                    size: sizeInBytes
+                });
+
+                // Update progress
+                const progress = ((i + 1) / totalFrames) * 100;
+                elements.extractionProgress.textContent = `${Math.round(progress)}%`;
+                elements.extractionProgressBar.style.width = `${progress}%`;
+
+                // Allow UI to update
+                if (i % 5 === 0) {
+                    await new Promise(resolve => setTimeout(resolve, 0));
+                }
+            }
+
+            // Calculate total size
+            const totalSize = frames.reduce((sum, f) => sum + f.size, 0);
+
+            // Create sequence
+            const sequenceName = `video_${Date.now()}`;
+            state.sequences.push({
+                name: sequenceName,
+                frames: frames,
+                width: state.videoWidth,
+                height: state.videoHeight,
+                totalSize: totalSize
+            });
+
+            // Ensure progress bar visually reaches 100% before hiding
+            elements.extractionProgress.textContent = '100%';
+            elements.extractionProgressBar.style.width = '100%';
+            await new Promise(resolve => setTimeout(resolve, 250));
+
+            // Update UI
+            elements.extractionInfo.style.display = 'none';
+            elements.extractionProgressBar.style.width = '0%';
+            elements.extractFramesBtn.disabled = false;
+
+            updateSequencesList();
+            selectSequence(state.sequences.length - 1);
+            updateExportButtons();
+
+            // Also update Source FPS to match extraction FPS
+            elements.originalFps.value = fps;
+            elements.frameRate.value = fps;
+
+            // Show success
+            elements.statusMessage.textContent = `Extracted ${totalFrames} frames with chroma key applied!`;
+            setTimeout(() => {
+                elements.statusMessage.textContent = '';
+            }, 3000);
+        }
+
+        // Initialize
+        init();
+    </script>
+</body>
+</html>
